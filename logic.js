@@ -115,6 +115,11 @@ const cycleStart=(today,day)=>{const s=monthDay(today.slice(0,7),day);return s<=
 // היתרה בסוף יום d, מחושבת מהעוגן (גם אחורה)
 const balanceOn=(st,d)=>{const a=st.settings.balance;return num(a.amt)+bankDelta(st.tx,a.date)-bankDelta(st.tx,d)};
 const catSpend=(tx,from,to)=>{const c={};for(const t of tx)if(t.kind==='expense'&&t.date>=from&&t.date<=to){const k=t.cat||'ללא קטגוריה';c[k]=(c[k]||0)+num(t.amt)}return c};
-const api={cycleStart,balanceOn,catSpend,missingFiles,tok,suggestUrgency,classify,iso,addD,diff,monthDay,nextMonth,keyOf,urgencyFor,parseQ,forecast,goal,alerts,pendingCard,bankDelta,SETTLE,DICT,num,nextOcc};
+// n מחזורים אחרונים, מהחדש לישן
+const cycles=(tx,today,day,n=12)=>{const out=[];let from=cycleStart(today,day),to=today;
+ for(let i=0;i<n;i++){const list=tx.filter(t=>t.date>=from&&t.date<=to),sm=k=>list.reduce((a,t)=>a+(t.kind===k?num(t.amt):0),0);
+  out.push({m:from.slice(0,7),from,to,list,inc:sm('income'),out:sm('expense'),bank:list.some(t=>t.via==='bank'||t.via==='check'),card:list.some(t=>t.via==='card')});
+  to=addD(from,-1);from=cycleStart(to,day)}return out};
+const api={cycles,cycleStart,balanceOn,catSpend,missingFiles,tok,suggestUrgency,classify,iso,addD,diff,monthDay,nextMonth,keyOf,urgencyFor,parseQ,forecast,goal,alerts,pendingCard,bankDelta,SETTLE,DICT,num,nextOcc};
 root.HFLogic=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

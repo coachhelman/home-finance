@@ -65,7 +65,25 @@ V.cal=()=>{let d='';const rows=agenda().map(a=>{let h='';if(a.d!==d){d=a.d;const
  return `<div class=row style="margin-top:0"><button class=btn data-act=evnew>+ אירוע / משימה</button></div><h2>יומן משותף – 75 הימים הקרובים</h2><div class=card>${rows||'<small>ריק</small>'}</div>`};
 V.alerts=()=>`<h2>כל ההתראות</h2>${alertsHTML(alerts(st(),TODAY()),99)||'<div class=card>אין</div>'}`;
 
-V.year=()=>`<h2>השנה</h2><div class=card>המסך הזה בבנייה.</div>`;
+let ysel=null;
+V.year=()=>{const day=num(SET.transfer_day)||11,all=L.cycles(T.tx,TODAY(),day),any=c=>c.bank||c.card;
+ const name=m=>MON[+m.slice(5)-1]+' '+m.slice(2,4);
+ if(ysel){const l=ysel.m?all.find(c=>c.m===ysel.m).list:all.flatMap(c=>c.list).filter(t=>t.kind==='expense'&&(t.cat||'ללא קטגוריה')===ysel.c);
+  return `<button class="btn s g" data-act=ysel>→ חזרה לשנה</button><h2>${ysel.m?name(ysel.m):esc(ysel.c)}</h2><div class=card>${l.map(txRow).join('')||'<small>אין תנועות</small>'}</div>`}
+ const shown=all.filter(any);
+ if(!shown.length)return '<h2>השנה</h2><div class=card>חסר קובץ: עוד אין תנועות ב-12 המחזורים האחרונים.</div>';
+ const max=Math.max(1,...shown.flatMap(c=>[c.inc,c.out]));
+ // ממוצע רק ממחזורים שלמים: לא הנוכחי, ועם שני סוגי הקבצים
+ const full=all.slice(1).filter(c=>c.bank&&c.card),cats={},last=full[0];
+ for(const c of shown)for(const [k,v] of Object.entries(L.catSpend(c.list,c.from,c.to)))cats[k]=(cats[k]||0)+v;
+ const note=k=>{if(full.length<3)return'';const by=c=>L.catSpend(c.list,c.from,c.to)[k]||0,avg=sum(full,by)/full.length,d=by(last)-avg;
+  return Math.abs(d)>=100&&Math.abs(d)>avg*.15?`<small class="${d>0?'up':''}">ב${MON[+last.m.slice(5)-1]}: ${ils(Math.abs(d))} ${d>0?'מעל':'מתחת ל'}הממוצע</small>`:''};
+ const left=sum(shown,c=>c.inc-c.out);
+ return `<div class=ysum><small>${shown.length===1?'מחזור אחד':shown.length+' מחזורים'} עם נתונים, ${left<0?'יצא יותר ממה שנכנס':'נשאר'}</small><b>${ils(Math.abs(left))}</b><small>מחזור = מה-${day} עד ה-${day-1||'סוף החודש'}</small></div>
+ <h2>לפי מחזור</h2><div class=card>${all.map((c,i)=>{if(!any(c))return `<div class=r><span class=m>${name(c.m)}</span><small>חסר קובץ</small></div>`;
+  const miss=!i?'עד היום':!c.bank?'חסר קובץ עו״ש':!c.card?'חסר קובץ אשראי':'',n=c.inc-c.out;
+  return `<button class=r data-act=ysel data-m="${c.m}"><span class=m>${name(c.m)}${miss?` <small>${miss}</small>`:''}<i class=io style="width:${c.inc/max*100}%;background:var(--c2)"></i><i class=io style="width:${c.out/max*100}%;background:var(--c4)"></i><small>נכנס ${ils(c.inc)} · יצא ${ils(c.out)}</small></span><strong class="${n<0?'up':''}">${ils(n)}</strong></button>`}).join('')}</div>
+ <h2>לפי קטגוריה</h2><div class=card>${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<button class=r data-act=ysel data-c="${esc(k)}"><span class=m>${esc(k)}${note(k)}</span><strong>${ils(v)}</strong></button>`).join('')||'<small>אין הוצאות</small>'}</div>`};
 V.more=()=>`<div class=grid2>${[['queue','תור','דברים שמחכים לסיווג'],['cal','יומן','מה צפוי בקרוב'],['import','העלאת קובץ','עו״ש, אשראי, אקסל'],['kid','ילדה','יעד 100,000 ₪'],['funds','קופות גמל','יתרות ושחרור'],['claims','החזרים','קבלות שמחכות'],['checks','צ׳קים','שכירות'],['recs','קבועות','ניהול חיובים חוזרים'],['rules','כללי מיון','מה האפליקציה למדה'],['settings','הגדרות','רצפה, קטגוריות, התראות']].map(([k,t,s])=>`<button class=mi data-act=go data-id=${k}><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
 
 V.kid=()=>{const k=SET.kid||{},dep=sum(T.kid_deposits),bl=num(k.bl_monthly),tg=num(k.target);let body='';

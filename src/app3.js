@@ -1,8 +1,9 @@
 /* ---------- actions ---------- */
-const go=v=>{view=v;history.replaceState(null,'','#'+v);scrollTo(0,0);render()};
+const go=v=>{view=v;ysel=null;history.replaceState(null,'','#'+v);scrollTo(0,0);render()};
 async function addRule(pattern,cat,urgency){if(!pattern)return;await sb.from('rules').upsert({pattern,cat:cat||null,urgency:urgency||null},{onConflict:'pattern'});await load('rules')}
 const A={
  go:e=>go(e.dataset.id),
+ ysel:e=>{const {m,c}=e.dataset;ysel=m?{m}:c?{c}:null;scrollTo(0,0);render()},
  add:()=>modal(`<h3>הוספה</h3><div class=adds><button class=cta data-act=addimp>העלאת קובץ</button><button class="btn g" data-act=quick>הוצאה או הכנסה ידנית</button><button class="btn g" data-act=addclaim>החזר</button><button class="btn g" data-act=evnew>אירוע</button></div>`),
  addimp:()=>{closeM();go('import')},addclaim:()=>A.claimedit({dataset:{}}),mprev:()=>{month=shiftM(month,-1);render()},mnext:()=>{month=shiftM(month,1);render()},
  ack:async e=>{const a={...(SET.acks||{}),[e.dataset.id]:1};await saveSet({acks:a})},

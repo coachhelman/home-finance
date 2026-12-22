@@ -79,3 +79,8 @@ body.home section h2 span{font-size:15px;font-weight:500;color:var(--mu)}
 .stack{display:flex;gap:2px;height:16px;border-radius:8px;overflow:hidden;margin:4px 0 6px}
 .dot{width:12px;height:12px;border-radius:4px}
 .up{color:var(--wa)!important}
+/* מסך השנה */
+button.r{width:100%;background:none;border:0;border-bottom:1px solid var(--ln);font:inherit;color:inherit;text-align:start;cursor:pointer;padding:8px 0}
+button.r:last-child{border:0}.r .m small{color:var(--mu)}
+.io{display:block;height:5px;border-radius:3px;margin-top:4px}
+.ysum{text-align:center;padding:12px 0}.ysum b{display:block;font-size:40px;font-weight:600}.ysum small{display:block}
