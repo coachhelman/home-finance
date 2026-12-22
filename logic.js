@@ -53,7 +53,7 @@ function parseQ(t){t=String(t).trim();let kind='expense';if(/^\+/.test(t)||/^ה�
 function bankDelta(tx,after){let b=0;for(const t of tx){if(t.date<=after)continue;const a=num(t.amt);
  if(t.kind==='income'&&t.via!=='cash')b+=a;else if(t.kind==='expense'&&(t.via==='bank'||t.via==='check'))b-=a;else if(t.kind==='settle')b-=a}return b}
 function pendingCard(tx){const settles=tx.filter(t=>t.kind==='settle').sort((a,b)=>b.date.localeCompare(a.date));const cut=settles[0]?.date||'0000-00-00';
- let s=0,n=0;for(const t of tx)if(t.kind==='expense'&&t.via==='card'&&t.date>cut){s+=num(t.amt);n++}return{sum:s,n,cut:settles[0]?.date||null}}
+ let s=0,n=0;const by={};for(const t of tx)if(t.kind==='expense'&&t.via==='card'&&t.date>cut){s+=num(t.amt);n++;by[t.card||'']=(by[t.card||'']||0)+num(t.amt)}return{sum:s,n,by,cut:settles[0]?.date||null}}
 // יולי-אוגוסט: אין הכנסה מכדורסל, אז לא מניחים העברה ולא מתריעים
 const offSeason=d=>['07','08'].includes(d.slice(5,7));
 // יעד המשותף: המחזור הוא מיום ההעברה עד היום שלפניה. כמה יישאר אז (1,500-2,000) וכמה נכנס
@@ -78,7 +78,7 @@ function forecast(st,today,horizon=45){const S=st.settings,a=S.balance;if(!a||a.
    const hit=st.tx.some(t=>t.kind==='expense'&&t.date.slice(0,7)===m&&keyOf(t.descr)===r.match_key);if(!hit)add(d,r.name,-num(r.amt))}}
  for(const c of st.checks||[])if(c.status==='open'&&c.due>=today&&c.due<=end)add(c.due,'צ׳ק '+(c.payee||'')+(c.no?' '+c.no:''),-num(c.amt));
  const pc=pendingCard(st.tx);let cd=monthDay(ym0,S.card_day||2);if(cd<today)cd=monthDay(nextMonth(ym0),S.card_day||2);
- if(cd<=end&&pc.sum>0)add(cd,'חיוב אשראי (משוער, לפי מה שנקלט)',-pc.sum);
+ if(cd<=end)for(const [c,x] of Object.entries(pc.by))add(cd,(c?'כרטיס '+c:'חיוב אשראי')+' (משוער, לפי מה שנקלט)',-x);
  let td=monthDay(ym0,S.transfer_day||11);if(td<today)td=monthDay(nextMonth(ym0),S.transfer_day||11);
  const arrived=st.tx.some(t=>t.kind==='income'&&t.date.slice(0,7)===td.slice(0,7));
  if(td<=end&&!arrived&&!offSeason(td)&&num(S.transfer_est))add(td,'העברה חודשית (משוערת)',num(S.transfer_est));

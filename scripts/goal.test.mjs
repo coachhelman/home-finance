@@ -26,4 +26,6 @@ assert.equal(L.balanceOn(b,'2027-01-05'),1000);assert.equal(L.balanceOn(b,'2027-
 assert.deepEqual(L.catSpend(b.tx,'2027-01-04','2027-01-04'),{a:30});
 const cy=L.cycles([{kind:'income',via:'bank',date:'2027-01-11',amt:100},{kind:'expense',via:'card',date:'2027-01-10',amt:40}],'2027-01-12',11,3);
 assert.deepEqual(cy.map(c=>[c.m,c.inc,c.out,c.bank,c.card]),[['2027-01',100,0,true,false],['2026-12',0,40,false,true],['2026-11',0,0,false,false]]);assert.equal(cy[1].to,'2027-01-10');
+const pc=L.pendingCard([{kind:'expense',via:'card',card:'1111',date:'2027-01-03',amt:10},{kind:'expense',via:'card',card:'2222',date:'2027-01-03',amt:5},{kind:'expense',via:'card',date:'2027-01-04',amt:1}]);
+assert.deepEqual(pc.by,{'1111':10,'2222':5,'':1});assert.equal(pc.sum,16);
 console.log('ok');

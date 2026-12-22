@@ -259,7 +259,7 @@ async function saveImport(){const I=IMP,sel=I.rows.filter(r=>r.inc);
  if(I.kind==='card'&&!/^\d{4}$/.test(I.card))return toast('הקלידו 4 ספרות אחרונות של הכרטיס');
  if(!sel.length){if(!I.rows.every(r=>r.dup))return toast('אין מה לשמור');await markUploaded(I);IMP=null;toast('הכל כבר נקלט, הקובץ סומן');return render()}
  toast('שומר…');
- const rows=sel.map(r=>({date:r.date,descr:r.desc,amt:r.amt,kind:r.kind,cat:r.cat,urgency:r.urgency,urgency_auto:!!r.urgency,via:r.via,imp_hash:r.hash,check_no:r.check_no,balance_after:r.bal,created_by:ME}));
+ const rows=sel.map(r=>({date:r.date,descr:r.desc,amt:r.amt,kind:r.kind,cat:r.cat,urgency:r.urgency,urgency_auto:!!r.urgency,via:r.via,card:I.kind==='card'?I.card:null,imp_hash:r.hash,check_no:r.check_no,balance_after:r.bal,created_by:ME}));
  for(let i=0;i<rows.length;i+=200){const {error}=await sb.from('tx').upsert(rows.slice(i,i+200),{onConflict:'imp_hash',ignoreDuplicates:true});if(error)return toast('שגיאה: '+error.message)}
  for(const r of sel)if(r.check_no){const c=T.checks.find(x=>x.status==='open'&&x.no===r.check_no);if(c)await upd('checks',c.id,{status:'cleared'})}
  const a=I.kind==='bank'?anchorFrom(I.raw):null;if(a&&(!SET.balance||a.date>=SET.balance.date))await saveSet({balance:a});

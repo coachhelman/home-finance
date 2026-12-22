@@ -23,7 +23,9 @@ create table tx(
  cat text, urgency text check (urgency in ('urgent','deferrable','waste')), urgency_auto boolean default false,
  via text check (via in ('bank','card','cash','check')) default 'bank',
  imp_hash text unique, rec_id uuid, check_no text, balance_after numeric(12,2),
- note text, created_by text, created_at timestamptz default now());
+ note text, created_by text, created_at timestamptz default now(),
+ card text); -- 4 ספרות אחרונות
+-- מסד קיים: alter table tx add column if not exists card text;
 create index on tx(date);
 
 create table rules(id uuid primary key default gen_random_uuid(), pattern text unique not null, cat text, urgency text, created_at timestamptz default now());
