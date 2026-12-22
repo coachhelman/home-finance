@@ -13,6 +13,7 @@ const up=(day,s)=>L.alerts(st(5000,'2027-01-01',{s}),'2027-01-'+day).find(a=>a.i
 assert.equal(up('02'),undefined);assert.equal(up('03').push,true);assert.equal(up('04').push,false);assert.ok(up('25'));
 assert.match(up('03',{cards:['1234','5678'],uploads:{'2027-01':['bank','1234']}}).body,/^חסר: כרטיס 5678$/);
 assert.equal(up('03',{cards:['1234'],uploads:{'2027-01':['bank','1234']}}),undefined);
+assert.match(up('03',{card_count:3,cards:['1234'],uploads:{'2027-01':['bank','1234']}}).body,/^חסר: עוד 2 כרטיסי אשראי$/);
 // החזרים
 const cl=(day,c)=>L.alerts(st(5000,'2027-01-01',{o:{claims:[{id:1,descr:'a',opened:'2027-01-01',...c}]}}),'2027-01-'+day).find(a=>a.id==='cl_1');
 assert.equal(cl('14',{state:'todo'}),undefined);assert.equal(cl('15',{state:'todo'}).push,true);assert.equal(cl('22',{state:'todo'}).push,true);

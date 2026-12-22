@@ -68,7 +68,7 @@ function goal(st,today){const fc=forecast(st,today);if(!fc)return null;const S=s
 // אילו קבצים של החודש עוד לא הועלו
 function missingFiles(S,ym){const done=S.uploads?.[ym]||[],cards=S.cards||[],m=[];if(!done.includes('bank'))m.push('עו״ש');
  for(const c of cards)if(!done.includes(c))m.push('כרטיס '+c);
- if(!cards.length&&!done.some(x=>x!=='bank'))m.push('כרטיסי אשראי');return m}
+ const want=num(S.card_count)||1,known=new Set([...cards,...done.filter(x=>x!=='bank')]).size;if(known<want)m.push(known?'עוד '+(want-known)+' כרטיסי אשראי':'כרטיסי אשראי');return m}
 function forecast(st,today,horizon=45){const S=st.settings,a=S.balance;if(!a||a.amt==null)return null;
  let bal=num(a.amt)+bankDelta(st.tx,a.date);const items={};const add=(d,l,x)=>{(items[d]=items[d]||[]).push({l,x})};
  const ym0=today.slice(0,7),end=addD(today,horizon);
