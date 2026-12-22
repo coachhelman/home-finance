@@ -54,6 +54,12 @@ function bankDelta(tx,after){let b=0;for(const t of tx){if(t.date<=after)continu
  if(t.kind==='income'&&t.via!=='cash')b+=a;else if(t.kind==='expense'&&(t.via==='bank'||t.via==='check'))b-=a;else if(t.kind==='settle')b-=a}return b}
 function pendingCard(tx){const settles=tx.filter(t=>t.kind==='settle').sort((a,b)=>b.date.localeCompare(a.date));const cut=settles[0]?.date||'0000-00-00';
  let s=0,n=0;for(const t of tx)if(t.kind==='expense'&&t.via==='card'&&t.date>cut){s+=num(t.amt);n++}return{sum:s,n,cut:settles[0]?.date||null}}
+// יולי-אוגוסט: אין הכנסה מכדורסל, אז לא מניחים העברה ולא מתריעים
+const offSeason=d=>['07','08'].includes(d.slice(5,7));
+// יעד המשותף: כמה יישאר בסוף החודש, אחרי כל ההוצאות, מול 1,500-2,000
+function goal(st,today){const fc=forecast(st,today);if(!fc)return null;const S=st.settings;
+ const bal=fc.series.filter(x=>x.date.slice(0,7)===today.slice(0,7)).pop().bal,lo=num(S.target_min??1500),hi=num(S.target_max??2000);
+ return{bal,lo,hi,gap:Math.max(0,lo-bal),quiet:offSeason(today)}}
 function forecast(st,today,horizon=45){const S=st.settings,a=S.balance;if(!a||a.amt==null)return null;
  let bal=num(a.amt)+bankDelta(st.tx,a.date);const items={};const add=(d,l,x)=>{(items[d]=items[d]||[]).push({l,x})};
  const ym0=today.slice(0,7),end=addD(today,horizon);
@@ -66,7 +72,7 @@ function forecast(st,today,horizon=45){const S=st.settings,a=S.balance;if(!a||a.
  if(cd<=end&&pc.sum>0)add(cd,'חיוב אשראי (משוער, לפי מה שנקלט)',-pc.sum);
  let td=monthDay(ym0,S.transfer_day||11);if(td<today)td=monthDay(nextMonth(ym0),S.transfer_day||11);
  const arrived=st.tx.some(t=>t.kind==='income'&&t.date.slice(0,7)===td.slice(0,7));
- if(td<=end&&!arrived&&num(S.transfer_est))add(td,'העברה חודשית (משוערת)',num(S.transfer_est));
+ if(td<=end&&!arrived&&!offSeason(td)&&num(S.transfer_est))add(td,'העברה חודשית (משוערת)',num(S.transfer_est));
  const series=[];let b=bal,min=null;
  for(let i=0;i<=horizon;i++){const d=addD(today,i);for(const it of items[d]||[])b+=it.x;series.push({date:d,bal:b,items:items[d]||[]});if(!min||b<min.bal)min={date:d,bal:b}}
  return{start:bal,series,min,floor:num(S.floor),below:min.bal<num(S.floor),cardKnown:pc.n>0,cardPending:pc.sum,anchorDate:a.date}}
@@ -81,7 +87,7 @@ function alerts(st,today){const L=[],S=st.settings,tx=st.tx;const add=(o)=>L.pus
   add({id:'ev_'+e.id,level:n<=0?'bad':'warn',title:e.title,body:txt+(e.note?' · '+e.note:''),push:true,hours:[9,16],ref:{type:'event',id:e.id}})}
  for(const r of st.recurring||[]){if(!r.benefit_until||r.benefit_done)continue;const n=diff(r.benefit_until,today);if(n<=30)add({id:'ben_'+r.id,level:n<=7?'bad':'warn',title:`${r.name}: הטבה / הסכם מסתיימים`,body:(n<0?`פג לפני ${-n} ימים`:`בעוד ${n} ימים (${r.benefit_until.slice(8)}/${r.benefit_until.slice(5,7)})`)+(r.note?' · '+r.note:''),push:true,hours:[9,16],ref:{type:'benefit',id:r.id}})}
  const fc=forecast(st,today);
- if(fc&&fc.below)add({id:'floor',level:'bad',title:'צפי: מתחת לרצפת העו״ש',body:`ב-${fc.min.date.slice(8)}/${fc.min.date.slice(5,7)} צפוי ${Math.round(fc.min.bal).toLocaleString('he-IL')} ₪ מול רצפה ${fc.floor.toLocaleString('he-IL')} ₪. להעביר כ-${Math.ceil(fc.floor-fc.min.bal).toLocaleString('he-IL')} ₪ מהפרטי.`,push:true,hours:[9,16]});
+ if(fc&&fc.below&&!offSeason(today))add({id:'floor',level:'bad',title:'צפי: מתחת לרצפת העו״ש',body:`ב-${fc.min.date.slice(8)}/${fc.min.date.slice(5,7)} צפוי ${Math.round(fc.min.bal).toLocaleString('he-IL')} ₪ מול רצפה ${fc.floor.toLocaleString('he-IL')} ₪. להעביר כ-${Math.ceil(fc.floor-fc.min.bal).toLocaleString('he-IL')} ₪ מהפרטי.`,push:true,hours:[9,16]});
  const dd=+today.slice(8),ym=today.slice(0,7);
  if(dd>=(S.upload_day||4)&&dd<=(S.upload_day||4)+4){const up=tx.some(t=>t.imp_hash&&t.created_at&&t.created_at.slice(0,7)===ym&&t.created_at.slice(8,10)>=p2(S.upload_day||4));
   if(!up)add({id:'upload',level:'warn',title:'להעלות פירוטי עו״ש ואשראי של החודש',body:'כל חיובי האשראי ירדו ב-2. אחרי ההעלאה אפשר לסווג.',push:dd===(S.upload_day||4)||dd===(S.upload_day||4)+2})}
@@ -95,6 +101,6 @@ function alerts(st,today){const L=[],S=st.settings,tx=st.tx;const add=(o)=>L.pus
  const un=tx.filter(t=>t.kind==='expense'&&!t.urgency).length;if(un)add({id:'urg',level:'info',title:`${un} הוצאות מחכות לסיווג דחיפות`,body:'',push:false,ref:{type:'queue'}});
  for(const c of st.claims||[]){if(c.state==='received')continue;const n=diff(today,c.opened);if(n>14)add({id:'cl_'+c.id,level:'warn',title:`החזר "${c.descr}" מחכה ${n} ימים`,body:c.state==='todo'?'עוד לא נשלח':'נשלח, לא התקבל',push:n%7===0})}
  return L}
-const api={tok,suggestUrgency,classify,iso,addD,diff,monthDay,nextMonth,keyOf,urgencyFor,parseQ,forecast,alerts,pendingCard,bankDelta,SETTLE,DICT,num,nextOcc};
+const api={tok,suggestUrgency,classify,iso,addD,diff,monthDay,nextMonth,keyOf,urgencyFor,parseQ,forecast,goal,alerts,pendingCard,bankDelta,SETTLE,DICT,num,nextOcc};
 root.HFLogic=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

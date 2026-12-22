@@ -1,5 +1,5 @@
 'use strict';
-const L=HFLogic,{iso,addD,diff,monthDay,nextMonth,keyOf,classify,urgencyFor,parseQ,forecast,alerts,SETTLE,num}=L;
+const L=HFLogic,{iso,addD,diff,monthDay,nextMonth,keyOf,classify,urgencyFor,parseQ,forecast,goal,alerts,SETTLE,num}=L;
 const $=s=>document.querySelector(s),p2=n=>String(n).padStart(2,'0');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TODAY=()=>iso(new Date());

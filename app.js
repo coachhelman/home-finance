@@ -1,5 +1,5 @@
 'use strict';
-const L=HFLogic,{iso,addD,diff,monthDay,nextMonth,keyOf,classify,urgencyFor,parseQ,forecast,alerts,SETTLE,num}=L;
+const L=HFLogic,{iso,addD,diff,monthDay,nextMonth,keyOf,classify,urgencyFor,parseQ,forecast,goal,alerts,SETTLE,num}=L;
 const $=s=>document.querySelector(s),p2=n=>String(n).padStart(2,'0');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TODAY=()=>iso(new Date());
@@ -54,7 +54,7 @@ function alertActs(a){const r=a.ref;if(!r)return'';
  if(r.type==='queue')return `<div class=acts><button class="btn s" data-act=go data-id=queue>לתור</button></div>`;if(r.type==='benefit')return `<div class=acts><button class="btn s ok" data-act=bendone data-id="${r.id}">טופל</button><button class="btn s g" data-act=recedit data-id="${r.id}">עריכה</button></div>`;return''}
 /* ---------- views ---------- */
 const V={};
-V.overview=()=>{const s=st(),td=TODAY(),al=alerts(s,td),fc=forecast(s,td),mt=monthTx(month);
+V.overview=()=>{const s=st(),td=TODAY(),al=alerts(s,td),fc=forecast(s,td),g=goal(s,td),mt=monthTx(month);
  const inc=sum(mt.filter(t=>t.kind==='income')),ex=sum(mt.filter(t=>t.kind==='expense'));
  const bySt={urgent:0,deferrable:0,waste:0,none:0};mt.filter(t=>t.kind==='expense').forEach(t=>bySt[t.urgency||'none']+=+t.amt);
  const cats={};mt.filter(t=>t.kind==='expense').forEach(t=>{const c=t.cat||'ללא קטגוריה';cats[c]=(cats[c]||0)+ +t.amt});
@@ -62,6 +62,7 @@ V.overview=()=>{const s=st(),td=TODAY(),al=alerts(s,td),fc=forecast(s,td),mt=mon
  const next=fc?fc.series.filter(x=>x.items.length&&x.date<=addD(td,7)):[];
  return `${alertsHTML(al,4)}${al.length>4?`<button class="btn s g" data-act=go data-id=alerts>כל ההתראות (${al.length})</button>`:''}
  <div class=kpis style="margin-top:8px">${fc?kpi('יתרת עו״ש (צפי להיום)',ils(fc.start),fc.start<fc.floor?'bad':'',`נכון לקובץ מ-${fmtD(fc.anchorDate)}`):kpi('יתרת עו״ש','—','','העלו פירוט עו״ש או הזינו יתרה')}
+ ${g?kpi('נשאר בסוף החודש',ils(g.bal),g.quiet?'':g.gap?'bad':'ok',`יעד ${ils(g.lo)}-${ils(g.hi)}${g.gap?' · חסר '+ils(g.gap):''}`):kpi('נשאר בסוף החודש','—','','אחרי העלאת פירוט עו״ש')}
  ${fc?kpi('הנמוך הצפוי ב-45 יום',ils(fc.min.bal),fc.below?'bad':'ok',`${fmtD(fc.min.date)} · רצפה ${ils(fc.floor)}`):kpi('רצפה',ils(num(SET.floor)))}
  ${kpi('הכנסות '+MON[+month.slice(5)-1],ils(inc),'ok')}${kpi('הוצאות '+MON[+month.slice(5)-1],ils(ex))}</div>
  ${mnav()}

@@ -1,4 +1,4 @@
-const V='hf-v2',SHELL=['./','index.html','app.js','styles.css','config.js','vendor/supabase.js','vendor/xlsx.full.min.js','manifest.webmanifest'];
+const V='hf-v3',SHELL=['./','index.html','app.js','styles.css','config.js','vendor/supabase.js','vendor/xlsx.full.min.js','manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(u.origin!==location.origin||e.request.method!=='GET')return;
