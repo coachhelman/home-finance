@@ -21,25 +21,25 @@ const A={
  kidset:()=>form('הגדרות ילדה',[{k:'name',l:'שם'},{k:'birth',l:'תאריך לידה',t:'date'},{k:'target',l:'יעד סך הפקדות ₪',t:'number'},{k:'bl_monthly',l:'הפקדה חודשית של ביטוח לאומי ₪ (מהאישור)',t:'number'},{k:'return_pct',l:'תשואה שנתית משוערת % (אופציונלי)',t:'number'}],SET.kid||{},async o=>{await saveSet({kid:{...o,target:o.target??100000}});closeM()}),
  kdep:e=>{const x=T.kid_deposits.find(y=>y.id===e.dataset.id)||{date:TODAY(),src:'הפקדה'};form('הפקדה',[{k:'amt',l:'סכום',t:'number'},{k:'src',l:'מקור',t:'select',o:O(['הפקדה','ביטוח לאומי','מתנה','תשואה','אחר'])},{k:'date',l:'תאריך',t:'date'}],x,async o=>{if(o.amt==null)return toast('חסר סכום');if(x.id)await upd('kid_deposits',x.id,o);else await ins('kid_deposits',o);await load('kid_deposits');closeM()},x.id?async()=>{await del('kid_deposits',x.id);await load('kid_deposits');closeM()}:null)},
  fundedit:e=>{const f=T.funds.find(x=>x.id===e.dataset.id)||{};form('קופה',[{k:'name',l:'שם'},{k:'provider',l:'חברה'},{k:'owner',l:'של מי'},{k:'bal',l:'יתרה',t:'number'},{k:'asof',l:'נכון לתאריך',t:'date'},{k:'monthly',l:'הפקדה חודשית',t:'number'},{k:'release_date',l:'תאריך שחרור',t:'date'},{k:'tax_pct',l:'מס/קנס במשיכה % (הערכה)',t:'number'}],f,async o=>{if(!o.name)return;if(f.id)await upd('funds',f.id,o);else await ins('funds',o);await load('funds');closeM()},f.id?async()=>{await del('funds',f.id);await load('funds');closeM()}:null)},
- claimedit:e=>{const c=T.claims.find(x=>x.id===e.dataset.id)||{};form('החזר',[{k:'descr',l:'על מה'},{k:'amt',l:'סכום צפוי',t:'number'}],c,async o=>{if(!o.descr)return;if(c.id)await upd('claims',c.id,o);else await ins('claims',o);await load('claims');closeM()},c.id?async()=>{await del('claims',c.id);await load('claims');closeM()}:null)},
+ claimedit:e=>{const c=T.claims.find(x=>x.id===e.dataset.id)||{};form('החזר',[{k:'descr',l:'על מה'},{k:'amt',l:'סכום צפוי',t:'number'},{k:'sent_on',l:'תאריך הדרישה',t:'date'}],c,async o=>{if(!o.descr)return;o.sent_on=o.sent_on||null;if(c.id)await upd('claims',c.id,o);else await ins('claims',o);await load('claims');closeM()},c.id?async()=>{await del('claims',c.id);await load('claims');closeM()}:null)},
  claimnext:async e=>{const c=T.claims.find(x=>x.id===e.dataset.id);await upd('claims',c.id,c.state==='todo'?{state:'sent',sent_on:TODAY()}:{state:'received'});await load('claims')},
  chkedit:e=>{const c=T.checks.find(x=>x.id===e.dataset.id)||{payee:'שכירות',status:'open'};form('צ׳ק',[{k:'no',l:'מספר צ׳ק'},{k:'payee',l:'למי'},{k:'amt',l:'סכום',t:'number'},{k:'due',l:'תאריך פירעון',t:'date'},{k:'status',l:'סטטוס',t:'select',o:[['open','פתוח'],['cleared','נפרע']]}],c,async o=>{if(o.amt==null||!o.due)return toast('חסר סכום או תאריך');if(c.id)await upd('checks',c.id,o);else await ins('checks',o);await load('checks');closeM()},c.id?async()=>{await del('checks',c.id);await load('checks');closeM()}:null)},
  recedit:e=>{const r=T.recurring.find(x=>x.id===e.dataset.id);form('חיוב חוזר',[{k:'name',l:'שם'},{k:'amt',l:'סכום',t:'number'},{k:'day',l:'יום בחודש',t:'number'},{k:'cat',l:'קטגוריה',t:'select',o:[['','—'],...catO()]},{k:'via',l:'משולם דרך',t:'select',o:[['bank','בנק'],['card','אשראי']]},{k:'status',l:'סטטוס',t:'select',o:[['pending','מחכה'],['active','קבוע'],['ended','הסתיים'],['dismissed','לא קבוע']]},{k:'end_date',l:'עד תאריך (אופציונלי)',t:'date'},{k:'note',l:'הערות: הסכם, מה סוכם, תנאים'},{k:'benefit_until',l:'תוקף הטבה / הסכם עד (להתראה חודש לפני)',t:'date'}],r,async o=>{await upd('recurring',r.id,{...o,cat:o.cat||null,benefit_done:false});await load('recurring');closeM()},async()=>{await del('recurring',r.id);await load('recurring');closeM()})},
  bendone:async e=>{await upd('recurring',e.dataset.id,{benefit_done:true});await load('recurring')},
  teach:()=>teachUI(),
  ruledel:async e=>{await del('rules',e.dataset.id);await load('rules')},
- saveset:()=>saveSet({floor:+$('#s_floor').value||0,transfer_est:+$('#s_te').value||0,transfer_day:+$('#s_td').value||11,card_day:+$('#s_cd').value||2,upload_day:+$('#s_ud').value||4}).then(()=>toast('נשמר')),
+ saveset:()=>saveSet({floor:+$('#s_floor').value||0,transfer_est:+$('#s_te').value||0,transfer_day:+$('#s_td').value||11,card_day:+$('#s_cd').value||2,upload_day:+$('#s_ud').value||3,cards:$('#s_cards').value.match(/\d{4}/g)||[]}).then(()=>toast('נשמר')),
  setbal:()=>form('יתרת עו״ש',[{k:'amt',l:'יתרה ₪',t:'number'},{k:'date',l:'נכון לתאריך',t:'date'}],SET.balance||{date:TODAY()},async o=>{if(o.amt==null||!o.date)return;await saveSet({balance:o});closeM()}),
  addcat:()=>form('קטגוריה חדשה',[{k:'n',l:'שם'}],{},async o=>{if(o.n&&!(SET.cats||[]).includes(o.n))await saveSet({cats:[...SET.cats,o.n]});closeM()}),
  addpat:()=>form('טקסט שמזהה העברה מהחשבון הפרטי',[{k:'p',l:'כמו שמופיע בתיאור הפעולה בעו״ש'}],{},async o=>{if(o.p)await saveSet({income_patterns:[...(SET.income_patterns||[]),o.p]});closeM()}),
  pushon:enablePush,install:async()=>{if(!window._ip)return toast('פתחו את תפריט הדפדפן ← "הוסף למסך הבית"');_ip.prompt();_ip=null},
  backup(){const b=new Blob([JSON.stringify({at:new Date().toISOString(),settings:SET,...T},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='helmans-finance-backup-'+TODAY()+'.json';a.click();toast('הגיבוי ירד')},
  logout:async()=>{await sb.auth.signOut();location.reload()},
- impsave:saveImport,imptog:e=>{IMP.rows[+e.dataset.id].inc=e.checked},impkind:e=>{IMP.kind=e.value;IMP.rows=buildRows(IMP.raw,IMP.kind);render()},
+ impsave:saveImport,imptog:e=>{IMP.rows[+e.dataset.id].inc=e.checked},impkind:e=>{IMP.kind=e.value;IMP.rows=buildRows(IMP.raw,IMP.kind,IMP.kind==='card'?IMP.card:'');render()},impcard:e=>{IMP.card=e.value.trim();const old=IMP.rows;IMP.rows=buildRows(IMP.raw,'card',IMP.card).map((r,i)=>({...r,inc:old[i].inc&&!r.dup}))},
  imppat:e=>{const r=IMP.rows[+e.dataset.id];SET.income_patterns=[...(SET.income_patterns||[]),keyOf(r.desc)||r.desc];saveSet({income_patterns:SET.income_patterns});r.note='';render()}};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||(el.tagName==='INPUT'&&el.type==='checkbox'))return;const f=A[el.dataset.act];if(f){e.stopPropagation();f(el)}});
 document.addEventListener('change',async e=>{const t=e.target;
- if(t.dataset.act==='imptog')return A.imptog(t);if(t.dataset.act==='impkind')return A.impkind(t);
+ if(t.dataset.act==='imptog')return A.imptog(t);if(t.dataset.act==='impkind')return A.impkind(t);if(t.dataset.act==='impcard')return A.impcard(t);
  if(t.id==='fc'){flt.cat=t.value;render()}
  if(t.dataset.cat&&t.value){const x=T.tx.find(y=>y.id===t.dataset.cat);await upd('tx',x.id,{cat:t.value,urgency:x.urgency||urgencyFor(t.value,x.descr,st()),urgency_auto:!x.urgency});await addRule(keyOf(x.descr),t.value,null);await load('tx');render()}
  if(t.dataset.ud!==undefined){const d={...(SET.urgency_default||{})};t.value?d[t.dataset.ud]=t.value:delete d[t.dataset.ud];await saveSet({urgency_default:d})}
@@ -63,9 +63,10 @@ function parseSheets(wb){const out=[];let bank=false;for(const name of wb.SheetN
 async function readFiles(files){const m=$('#impmsg');m.textContent='קורא…';let rows=[],kind='card';
  try{for(const f of files){const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true,type:'array'}),r=parseSheets(wb);rows=rows.concat(r.rows);kind=r.kind}}catch(e){m.innerHTML=`<p class=bad>${esc(e.message)}</p>`;return}
  if(!rows.length){m.innerHTML='<p class=bad>לא זיהיתי שורות תנועות. שלחו לי את הקובץ ואכוון את הקריאה.</p>';return}
- IMP={raw:rows,kind};IMP.rows=buildRows(rows,kind);render()}
-function buildRows(raw,kind){const seen={},ex=new Set(T.tx.map(t=>t.imp_hash)),s0=st();
- return raw.map(r=>{const key=`${kind}|${r.date}|${r.amt}|${r.type}|${r.desc}`;seen[key]=(seen[key]||0)+1;const h=hash(key+'#'+seen[key]);
+ if(kind==='card'&&files.length>1){m.innerHTML='<p class=bad>קובץ אחד לכל כרטיס.</p>';return}
+ IMP={raw:rows,kind,card:''};IMP.rows=buildRows(rows,kind);render()}
+function buildRows(raw,kind,card=''){const seen={},ex=new Set(T.tx.map(t=>t.imp_hash)),s0=st();
+ return raw.map(r=>{const key=`${kind}${card}|${r.date}|${r.amt}|${r.type}|${r.desc}`;seen[key]=(seen[key]||0)+1;const h=hash(key+'#'+seen[key]);
   let k=r.type==='inc'?'income':'expense',via=kind==='card'?'card':'bank',note='',cat=null,urgency=null,check_no=null;
   if(kind==='bank'&&k==='expense'){if(SETTLE.test(r.desc))k='settle';else if(/שיק|צ'ק|המחאה/.test(r.desc)){via='check';check_no=r.ref||(r.desc.match(/\d{3,}/)||[''])[0]||null}}
   if(k==='expense'){const c=classify(r.desc,s0);cat=c.cat;if(via==='check'&&!cat&&(SET.cats||[]).includes('שכירות'))cat='שכירות';urgency=c.urgency||(cat?urgencyFor(cat,r.desc,s0):null)}
@@ -73,17 +74,23 @@ function buildRows(raw,kind){const seen={},ex=new Set(T.tx.map(t=>t.imp_hash)),s
   const dup=ex.has(h);return{...r,hash:h,kind:k,via,cat,urgency,note,dup,inc:!dup,check_no}})}
 function impPreview(){const I=IMP,sel=I.rows.filter(r=>r.inc),card=sel.filter(r=>r.kind==='expense').reduce((a,r)=>a+r.amt,0)-sel.filter(r=>r.kind==='income'&&I.kind==='card').reduce((a,r)=>a+r.amt,0);
  const st0=T.tx.find(t=>t.kind==='settle'&&Math.abs(t.amt-card)<=1);const bal=anchorFrom(I.raw);
- return `<h2>תצוגה מקדימה</h2><div class=card><label class=fl>סוג הקובץ<select data-act=impkind><option value=bank ${I.kind==='bank'?'selected':''}>פירוט עו״ש</option><option value=card ${I.kind==='card'?'selected':''}>פירוט אשראי</option></select></label>
+ return `<h2>תצוגה מקדימה</h2><div class=card><label class=fl>סוג הקובץ<select data-act=impkind><option value=bank ${I.kind==='bank'?'selected':''}>פירוט עו״ש</option><option value=card ${I.kind==='card'?'selected':''}>פירוט אשראי</option></select></label>${I.kind==='card'?`<label class=fl>4 ספרות אחרונות של הכרטיס<input data-act=impcard inputmode=numeric maxlength=4 value="${esc(I.card||'')}"></label>`:''}
  <p>${I.rows.length} שורות · ${I.rows.filter(r=>r.dup).length} כבר נקלטו · נבחרו ${sel.length}${I.kind==='card'?`<br>סכום חיוב כולל: <b>${ils2(card)}</b>${st0?`<br><span class=ok>תואם חיוב בעו״ש ב-${fmtD(st0.date)}</span>`:''}`:''}${bal&&I.kind==='bank'?`<br>יתרה לפי הקובץ: ${ils2(bal.amt)} ב-${fmtD(bal.date)} (תתעדכן כעוגן לצפי)`:''}</p>
  <div class=row><button class=btn data-act=impsave>שמירת ${sel.length} שורות</button><button class="btn g" onclick="IMP=null;render()">ביטול</button></div></div>
  <div class=card>${I.rows.map((r,i)=>`<div class=tr><input type=checkbox data-act=imptog data-id=${i} ${r.inc?'checked':''} style="width:22px;flex:none"><div class=mid><b>${esc(r.desc)}</b><small>${fmtD(r.date)} · ${r.kind==='settle'?'חיוב כרטיס (לא נספר)':r.kind==='income'?'הכנסה':esc(r.cat||'קטגוריה לא זוהתה')}${r.dup?' · כבר נקלט':''}${r.via==='check'?' · צ׳ק':''}${r.note?` · <span class=bad>${r.note}</span> <a href=# data-act=imppat data-id=${i}>זו הכנסה, זהה תמיד</a>`:''}</small></div><div class="amt ${r.kind==='income'?'inc':''}">${ils2(r.amt)}</div></div>`).join('')}</div>`}
 function anchorFrom(raw){const w=raw.filter(r=>r.bal!=null);if(!w.length)return null;const mx=w.reduce((m,r)=>r.date>m?r.date:m,''),t=w.filter(r=>r.date===mx),asc=w[0].date<=w[w.length-1].date,r=asc?t[t.length-1]:t[0];return{amt:r.bal,date:r.date}}
-async function saveImport(){const I=IMP,sel=I.rows.filter(r=>r.inc);if(!sel.length)return toast('אין מה לשמור');toast('שומר…');
+// רושם איזה קובץ הועלה החודש, בשביל התזכורת
+const markUploaded=I=>{const id=I.kind==='bank'?'bank':I.card,ym=TODAY().slice(0,7),u=SET.uploads||{};
+ return saveSet({uploads:{...u,[ym]:[...new Set([...(u[ym]||[]),id])]},cards:id==='bank'?SET.cards||[]:[...new Set([...(SET.cards||[]),id])]})};
+async function saveImport(){const I=IMP,sel=I.rows.filter(r=>r.inc);
+ if(I.kind==='card'&&!/^\d{4}$/.test(I.card))return toast('הקלידו 4 ספרות אחרונות של הכרטיס');
+ if(!sel.length){if(!I.rows.every(r=>r.dup))return toast('אין מה לשמור');await markUploaded(I);IMP=null;toast('הכל כבר נקלט, הקובץ סומן');return render()}
+ toast('שומר…');
  const rows=sel.map(r=>({date:r.date,descr:r.desc,amt:r.amt,kind:r.kind,cat:r.cat,urgency:r.urgency,urgency_auto:!!r.urgency,via:r.via,imp_hash:r.hash,check_no:r.check_no,balance_after:r.bal,created_by:ME}));
  for(let i=0;i<rows.length;i+=200){const {error}=await sb.from('tx').upsert(rows.slice(i,i+200),{onConflict:'imp_hash',ignoreDuplicates:true});if(error)return toast('שגיאה: '+error.message)}
  for(const r of sel)if(r.check_no){const c=T.checks.find(x=>x.status==='open'&&x.no===r.check_no);if(c)await upd('checks',c.id,{status:'cleared'})}
  const a=I.kind==='bank'?anchorFrom(I.raw):null;if(a&&(!SET.balance||a.date>=SET.balance.date))await saveSet({balance:a});
- await Promise.all([load('tx'),load('checks')]);const n=await detectRecurring();IMP=null;toast(`נקלטו ${rows.length} שורות${n?` · זוהו ${n} חיובים חוזרים לאישור`:''}`);go(n?'queue':'tx')}
+ await markUploaded(I);await Promise.all([load('tx'),load('checks')]);const n=await detectRecurring();IMP=null;toast(`נקלטו ${rows.length} שורות${n?` · זוהו ${n} חיובים חוזרים לאישור`:''}`);go(n?'queue':'tx')}
 async function detectRecurring(){const by={},td=TODAY();for(const t of T.tx)if(t.kind==='expense'){const k=keyOf(t.descr);if(k&&k.length>=3)(by[k]=by[k]||[]).push(t)}
  const have=new Set(T.recurring.map(r=>r.match_key)),out=[];
  for(const [k,l] of Object.entries(by)){if(have.has(k))continue;const rc=l.filter(t=>t.date>=addD(td,-130)),ms=new Set(rc.map(t=>t.date.slice(0,7)));if(ms.size<3||rc.length/ms.size>1.5)continue;

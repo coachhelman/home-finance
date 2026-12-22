@@ -56,10 +56,19 @@ function pendingCard(tx){const settles=tx.filter(t=>t.kind==='settle').sort((a,b
  let s=0,n=0;for(const t of tx)if(t.kind==='expense'&&t.via==='card'&&t.date>cut){s+=num(t.amt);n++}return{sum:s,n,cut:settles[0]?.date||null}}
 // יולי-אוגוסט: אין הכנסה מכדורסל, אז לא מניחים העברה ולא מתריעים
 const offSeason=d=>['07','08'].includes(d.slice(5,7));
-// יעד המשותף: כמה יישאר בסוף החודש, אחרי כל ההוצאות, מול 1,500-2,000
-function goal(st,today){const fc=forecast(st,today);if(!fc)return null;const S=st.settings;
- const bal=fc.series.filter(x=>x.date.slice(0,7)===today.slice(0,7)).pop().bal,lo=num(S.target_min??1500),hi=num(S.target_max??2000);
- return{bal,lo,hi,gap:Math.max(0,lo-bal),quiet:offSeason(today)}}
+// יעד המשותף: המחזור הוא מיום ההעברה עד היום שלפניה. כמה יישאר אז (1,500-2,000) וכמה נכנס
+function goal(st,today){const fc=forecast(st,today);if(!fc)return null;const S=st.settings,day=num(S.transfer_day)||11;
+ let next=monthDay(today.slice(0,7),day);if(next<=today)next=monthDay(nextMonth(today.slice(0,7)),day);
+ const on=addD(next,-1),bal=fc.series.find(x=>x.date===on).bal,lo=num(S.target_min??1500),hi=num(S.target_max??2000);
+ // ההעברה יכולה להיכנס עד שבוע לפני יום ההעברה
+ const ref=addD(today,7);let start=monthDay(ref.slice(0,7),day);if(start>ref)start=monthDay(addD(ref.slice(0,7)+'-01',-1).slice(0,7),day);
+ const from=addD(start,-7),p=S.income_patterns||[];
+ const got=st.tx.filter(t=>t.kind==='income'&&t.via!=='cash'&&t.date>=from&&t.date<=today&&(!p.length||p.some(x=>t.descr.includes(x)))).reduce((a,t)=>a+num(t.amt),0);
+ return{on,bal,lo,hi,gap:Math.max(0,lo-bal),got,want:num(S.transfer_est),quiet:offSeason(today)}}
+// אילו קבצים של החודש עוד לא הועלו
+function missingFiles(S,ym){const done=S.uploads?.[ym]||[],cards=S.cards||[],m=[];if(!done.includes('bank'))m.push('עו״ש');
+ for(const c of cards)if(!done.includes(c))m.push('כרטיס '+c);
+ if(!cards.length&&!done.some(x=>x!=='bank'))m.push('כרטיסי אשראי');return m}
 function forecast(st,today,horizon=45){const S=st.settings,a=S.balance;if(!a||a.amt==null)return null;
  let bal=num(a.amt)+bankDelta(st.tx,a.date);const items={};const add=(d,l,x)=>{(items[d]=items[d]||[]).push({l,x})};
  const ym0=today.slice(0,7),end=addD(today,horizon);
@@ -89,8 +98,8 @@ function alerts(st,today){const L=[],S=st.settings,tx=st.tx;const add=(o)=>L.pus
  const fc=forecast(st,today);
  if(fc&&fc.below&&!offSeason(today))add({id:'floor',level:'bad',title:'צפי: מתחת לרצפת העו״ש',body:`ב-${fc.min.date.slice(8)}/${fc.min.date.slice(5,7)} צפוי ${Math.round(fc.min.bal).toLocaleString('he-IL')} ₪ מול רצפה ${fc.floor.toLocaleString('he-IL')} ₪. להעביר כ-${Math.ceil(fc.floor-fc.min.bal).toLocaleString('he-IL')} ₪ מהפרטי.`,push:true,hours:[9,16]});
  const dd=+today.slice(8),ym=today.slice(0,7);
- if(dd>=(S.upload_day||4)&&dd<=(S.upload_day||4)+4){const up=tx.some(t=>t.imp_hash&&t.created_at&&t.created_at.slice(0,7)===ym&&t.created_at.slice(8,10)>=p2(S.upload_day||4));
-  if(!up)add({id:'upload',level:'warn',title:'להעלות פירוטי עו״ש ואשראי של החודש',body:'כל חיובי האשראי ירדו ב-2. אחרי ההעלאה אפשר לסווג.',push:dd===(S.upload_day||4)||dd===(S.upload_day||4)+2})}
+ const ud=num(S.upload_day)||3;if(dd>=ud){const m=missingFiles(S,ym);
+  if(m.length)add({id:'upload',level:'warn',title:'להעלות את פירוטי החודש',body:'חסר: '+m.join(', '),push:(dd-ud)%2===0,hours:[9]})}
  for(const c of st.checks||[]){if(c.status!=='open')continue;const n=diff(c.due,today);if(n>=0&&n<=3)add({id:'chk_'+c.id,level:'info',title:`צ׳ק ${c.payee||''} יורד בעוד ${n} ימים`,body:`${num(c.amt).toLocaleString('he-IL')} ₪`,push:n===3})}
  for(const r of st.recurring||[]){if(r.status!=='active')continue;
   const last=tx.filter(t=>t.kind==='expense'&&keyOf(t.descr)===r.match_key).sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -99,7 +108,7 @@ function alerts(st,today){const L=[],S=st.settings,tx=st.tx;const add=(o)=>L.pus
   if(!last||last.date.slice(0,7)<ym){if(dd>(r.day||1)+3&&(r.via||'bank')==='bank')add({id:'miss_'+r.id,level:'info',title:`${r.name}: לא ירד החודש`,body:'קבוע שעדיין לא הופיע. אולי הקובץ לא עודכן, או שהחיוב בוטל.',push:false})}}
  const pend=(st.recurring||[]).filter(r=>r.status==='pending').length;if(pend)add({id:'pend',level:'info',title:`${pend} חיובים חוזרים מחכים לאישור`,body:'קבוע, עד תאריך, או לא קבוע?',push:false,ref:{type:'queue'}});
  const un=tx.filter(t=>t.kind==='expense'&&!t.urgency).length;if(un)add({id:'urg',level:'info',title:`${un} הוצאות מחכות לסיווג דחיפות`,body:'',push:false,ref:{type:'queue'}});
- for(const c of st.claims||[]){if(c.state==='received')continue;const n=diff(today,c.opened);if(n>14)add({id:'cl_'+c.id,level:'warn',title:`החזר "${c.descr}" מחכה ${n} ימים`,body:c.state==='todo'?'עוד לא נשלח':'נשלח, לא התקבל',push:n%7===0})}
+ for(const c of st.claims||[]){if(c.state==='received')continue;const n=diff(today,c.state==='sent'&&c.sent_on||c.opened);if(n>=14)add({id:'cl_'+c.id,level:'warn',title:`החזר "${c.descr}" מחכה ${n} ימים`,body:c.state==='todo'?'עוד לא נשלח':'נשלח, לא התקבל',push:(n-14)%7===0})}
  return L}
 const api={tok,suggestUrgency,classify,iso,addD,diff,monthDay,nextMonth,keyOf,urgencyFor,parseQ,forecast,goal,alerts,pendingCard,bankDelta,SETTLE,DICT,num,nextOcc};
 root.HFLogic=api;if(typeof module!=='undefined')module.exports=api;

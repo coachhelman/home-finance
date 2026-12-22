@@ -7,7 +7,7 @@ create table members(email text primary key, person text not null check (person 
 
 create table settings(id int primary key default 1 check (id=1), data jsonb not null default '{}'::jsonb, updated_at timestamptz default now());
 insert into settings(data) values ('{
- "floor":1500,"target_min":1500,"target_max":2000,"transfer_day":11,"transfer_est":12000,"card_day":2,"upload_day":4,"notify_hours":[9,16],
+ "floor":1500,"target_min":1500,"target_max":2000,"transfer_day":11,"transfer_est":12000,"card_day":2,"upload_day":3,"notify_hours":[9,16],
  "kid":{"name":"","birth":"","target":100000,"bl_monthly":"","return_pct":""},
  "income_patterns":[],"balance":null,
  "cats":["שכירות","מכולת ומזון","מסעדות וקפה","חשבונות בית","תקשורת","רכב ודלק","בריאות","ילדה","ביגוד","בידור ומנויים","ביטוחים","חיסכון","הלוואות","עמלות","אחר"],
