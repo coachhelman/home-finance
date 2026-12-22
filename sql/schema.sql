@@ -65,3 +65,7 @@ alter table members enable row level security;
 create policy "members read" on members for select to authenticated using (is_member());
 -- Realtime: שני המכשירים מתעדכנים מיד
 alter publication supabase_realtime add table tx, recurring, checks, events, kid_deposits, funds, claims, settings, rules;
+-- פרויקטים חדשים ב-Supabase לא נותנים הרשאות אוטומטית. anon לא מקבל כלום; ה-RLS מגביל את authenticated
+grant select, insert, update, delete on settings, tx, rules, recurring, checks, events, kid_deposits, funds, claims, push_subs to authenticated;
+grant select on members to authenticated;
+grant all on all tables in schema public to service_role;
