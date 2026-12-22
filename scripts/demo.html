@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>הדגמה (נתונים מומצאים)</title>
+<base href="../"><link rel="stylesheet" href="styles.css">
+</head><body>
+<header id="top"><div class="brand"><i></i>Helman's Finance</div><div id="who"></div></header>
+<main id="app"></main><nav id="nav"></nav><div id="mod"></div><div id="toast"></div>
+<script>
+// מצב לפי ?s=ok|short|summer|empty|done|login . לא עולה לאתר (Deploy מעתיק רשימה סגורה)
+const S0=new URLSearchParams(location.search).get('s')||'ok';
+const NOW=S0==='summer'?'2026-07-22':'2026-12-22';
+const RD=Date;window.Date=class extends RD{constructor(...a){a.length?super(...a):super(NOW+'T10:00:00')}static now(){return new RD(NOW+'T10:00:00').getTime()}};
+
+const p2=n=>String(n).padStart(2,'0'),ymd=(y,m,d)=>{const x=new RD(y,m,d,12);return x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate())};
+let id=0;const tx=[],add=(date,descr,amt,kind,cat,via,card)=>date<=NOW&&tx.push({id:'t'+ ++id,date,descr,amt,kind,cat,urgency:'urgent',via,card:card||null});
+// 14 מחזורים של 11 עד 10, האחרון הוא הנוכחי
+const [ny,nm]=NOW.split('-').map(Number),last=nm-1-(+NOW.slice(8)<11?1:0);
+for(let i=13;i>=0;i--){const m=last-i,d=n=>ymd(ny,m,n),mm=+d(11).slice(5,7),wave=1+((i*7)%5)/12;
+ if(mm!==7&&mm!==8)add(d(11),'העברה מהפרטי',12000,'income',null,'bank');
+ add(d(12),'ביטוח דירה',980,'expense','ביטוחים','bank');
+ add(d(13),'סופר לדוגמה',Math.round(720*wave),'expense','מכולת ומזון','card','1111');
+ add(d(15),'חנות תינוקות',Math.round(640*wave),'expense','ילדה','card','2222');
+ add(d(17),'ועד בית',350,'expense','חשבונות בית','bank');
+ add(d(18),'סופר לדוגמה',Math.round((S0==='short'&&!i?1900:640)*wave),'expense','מכולת ומזון','card','3333');
+ add(d(20),'בית מרקחת',590,'expense','בריאות','card','1111');
+ add(d(21),'שכירות',3500,'expense','שכירות','bank');
+ add(d(25),'חנות תינוקות',540,'expense','ילדה','card','2222');
+ add(d(28),'חברת החשמל',410,'expense','חשבונות בית','bank');
+ add(d(33),'חיוב כאל',2900,'settle',null,'bank');
+ add(d(36),'סופר לדוגמה',Math.round(690*wave),'expense','מכולת ומזון','card','1111');}
+tx.sort((a,b)=>b.date.localeCompare(a.date));
+const ym=NOW.slice(0,7),files=S0==='done'?['bank','1111','2222','3333']:['bank','1111'];
+const settings={floor:1500,target_min:1500,target_max:2000,transfer_day:11,transfer_est:12000,card_day:2,upload_day:3,card_count:3,cards:['1111','2222','3333'],income_patterns:['העברה מהפרטי'],
+ balance:{amt:S0==='short'?8900:S0==='summer'?9600:11800,date:NOW},uploads:{[ym]:files},kid:{},
+ cats:['שכירות','מכולת ומזון','מסעדות וקפה','חשבונות בית','תקשורת','בריאות','ילדה','ביגוד','ביטוחים','עמלות','אחר'],cats_off:[],urgency_default:{}};
+const DB={tx,settings:[{id:1,data:settings}],rules:[],checks:[],kid_deposits:[],funds:[],push_subs:[],
+ recurring:[{id:'r1',name:'שכירות',match_key:'שכירות',amt:3500,day:1,via:'bank',status:'active'},{id:'r2',name:'חשמל',match_key:'חברת החשמל',amt:410,day:28,via:'bank',status:'active'}],
+ events:[{id:'e1',title:'חידוש ביטוח (דוגמה)',date:ymd(ny,nm-1,+NOW.slice(8)+9),lead_days:30,repeat:'none'}],
+ claims:[{id:'c1',descr:'החזר לדוגמה',amt:240,state:'todo',opened:ymd(ny,nm-1,1)}]};
+if(S0==='empty'){for(const k in DB)if(k!=='settings')DB[k]=[];Object.assign(settings,{balance:null,uploads:{},cards:[]})}
+
+const q=t=>{let rows=DB[t]||[],one=false,op=null,arg,f=[];
+ const run=()=>{const hit=r=>f.every(([k,v])=>[].concat(v).includes(r[k]));
+  if(op==='insert'||op==='upsert'){const a=[].concat(arg).map(o=>({id:'n'+ ++id,...o}));DB[t].push(...a);return{data:a,error:null}}
+  if(op==='update')DB[t].filter(hit).forEach(r=>Object.assign(r,arg));
+  if(op==='delete')DB[t]=DB[t].filter(r=>!hit(r));
+  const d=DB[t].filter(hit).map(r=>({...r}));return{data:one?d[0]:d,error:null}};
+ const c={select:()=>c,range:(a,b)=>Promise.resolve({data:rows.slice(a,b+1),error:null}),single:()=>{one=true;return c},eq:(k,v)=>{f.push([k,v]);return c},in:(k,v)=>{f.push([k,v]);return c},
+  insert:o=>{op='insert';arg=o;return c},upsert:o=>{op='upsert';arg=o;return c},update:o=>{op='update';arg=o;return c},delete:()=>{op='delete';return c},then:(a,b)=>Promise.resolve(run()).then(a,b)};return c};
+window.HF={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',VAPID_PUBLIC_KEY:''};
+window.supabase={createClient:()=>({from:q,rpc:async()=>({data:'alex'}),channel(){const c={on:()=>c,subscribe:()=>c};return c},
+ auth:{getSession:async()=>({data:{session:S0==='login'?null:{}}}),signInWithPassword:async()=>({error:1}),signOut:async()=>{}}})};
+Object.defineProperty(navigator,'serviceWorker',{value:{register:()=>{}},configurable:true});
+</script>
+<script src="vendor/xlsx.full.min.js"></script><script src="logic.js"></script><script src="app.js"></script>
+</body></html>
