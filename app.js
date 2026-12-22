@@ -43,7 +43,8 @@ function form(title,F,v,onSave,onDel,extra=''){
  $('#fc').onclick=closeM;
  $('#fs').onclick=async()=>{const o={};for(const f of F){const el=$('#f_'+f.k);let x=f.t==='check'?el.checked:el.value;if(f.t==='number'){x=String(x).trim()===''?null:parseFloat(String(x).replace(',','.'));if(x!==null&&isNaN(x))x=null}else if(f.t==='date'&&x==='')x=null;o[f.k]=x}await onSave(o)};
  if(onDel)$('#fd').onclick=async()=>{if(await ask('למחוק?','מחיקה'))await onDel()}}
-const ICON={overview:'<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',tx:'<path d="M4 6h16M4 12h16M4 18h10"/>',queue:'<path d="M5 12l5 5L20 7"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+const svg=p=>`<svg class=i viewBox="0 0 24 24">${p}</svg>`;
+const ICON={overview:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',tx:'<path d="M4 7h16M4 12h16M4 17h10"/>',add:'<path d="M12 5v14M5 12h14"/>',year:'<path d="M5 20v-6M12 20V9M19 20V4"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',bell:'<path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4"/>',ok:'<path d="M5 12l5 5L20 7"/>'};
 const monthTx=m=>T.tx.filter(t=>t.date.slice(0,7)===m);
 const mnav=()=>`<div class=mn><button data-act=mprev>›</button><span>${mLabel(month)}</span><button data-act=mnext>‹</button></div>`;
 const kpi=(l,v,c='',sub='')=>`<div class=kpi><small>${l}</small><b class="${c}">${v}</b>${sub?`<br><em>${sub}</em>`:''}</div>`;
@@ -54,26 +55,45 @@ function alertActs(a){const r=a.ref;if(!r)return'';
  if(r.type==='queue')return `<div class=acts><button class="btn s" data-act=go data-id=queue>לתור</button></div>`;if(r.type==='benefit')return `<div class=acts><button class="btn s ok" data-act=bendone data-id="${r.id}">טופל</button><button class="btn s g" data-act=recedit data-id="${r.id}">עריכה</button></div>`;return''}
 /* ---------- views ---------- */
 const V={};
-V.overview=()=>{const s=st(),td=TODAY(),al=alerts(s,td),fc=forecast(s,td),g=goal(s,td),mt=monthTx(month);
- const inc=sum(mt.filter(t=>t.kind==='income')),ex=sum(mt.filter(t=>t.kind==='expense'));
- const bySt={urgent:0,deferrable:0,waste:0,none:0};mt.filter(t=>t.kind==='expense').forEach(t=>bySt[t.urgency||'none']+=+t.amt);
- const cats={};mt.filter(t=>t.kind==='expense').forEach(t=>{const c=t.cat||'ללא קטגוריה';cats[c]=(cats[c]||0)+ +t.amt});
- const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]),mx=cl[0]?.[1]||1;
- const next=fc?fc.series.filter(x=>x.items.length&&x.date<=addD(td,7)):[];
- return `${alertsHTML(al,4)}${al.length>4?`<button class="btn s g" data-act=go data-id=alerts>כל ההתראות (${al.length})</button>`:''}
- <div class=kpis style="margin-top:8px">${fc?kpi('יתרת עו״ש (צפי להיום)',ils(fc.start),fc.start<fc.floor?'bad':'',`נכון לקובץ מ-${fmtD(fc.anchorDate)}`):kpi('יתרת עו״ש','—','','העלו פירוט עו״ש או הזינו יתרה')}
- ${g?kpi('נשאר לפני ההעברה',ils(g.bal),g.quiet?'':g.gap?'bad':'ok',`ב-${fmtD(g.on)} · יעד ${ils(g.lo)}-${ils(g.hi)}${g.gap?' · חסר '+ils(g.gap):''}<br>${g.quiet?'נכנסו '+ils(g.got):'נכנסו '+ils(g.got)+' מתוך '+ils(g.want)}`):kpi('נשאר לפני ההעברה','—','','אחרי העלאת פירוט עו״ש')}
- ${fc?kpi('הנמוך הצפוי ב-45 יום',ils(fc.min.bal),fc.below?'bad':'ok',`${fmtD(fc.min.date)} · רצפה ${ils(fc.floor)}`):kpi('רצפה',ils(num(SET.floor)))}
- ${kpi('הכנסות '+MON[+month.slice(5)-1],ils(inc),'ok')}${kpi('הוצאות '+MON[+month.slice(5)-1],ils(ex))}</div>
- ${mnav()}
- ${fc?`<h2>צפי יתרה ל-45 יום</h2><div class=card>${chart(fc)}<div class=legend><span><i style="background:var(--pr)"></i>יתרה צפויה</span><span><i style="background:var(--bad)"></i>רצפה</span>${fc.cardKnown?'':'<span>⚠ חיוב האשראי הבא לא נכלל (אין פירוט אשראי)</span>'}</div></div>`:''}
- ${next.length?`<h2>ב-7 הימים הקרובים</h2><div class=card>${next.map(x=>x.items.map(i=>`<div class=tr><div class=mid><b>${esc(i.l)}</b><small>${fmtD(x.date)}</small></div><div class="amt ${i.x>0?'inc':''}">${ils(i.x)}</div></div>`).join('')).join('')}</div>`:''}
- <h2>דחיפות הוצאות החודש</h2><div class=card>${ex?`<div class=bar style="height:12px">${['urgent','deferrable','waste','none'].map(k=>`<i style="width:${bySt[k]/ex*100}%;background:${{urgent:'var(--ok)',deferrable:'var(--wa)',waste:'var(--bad)',none:'var(--ln)'}[k]}"></i>`).join('')}</div>
- <div class=legend><span><i style="background:var(--ok)"></i>דחוף ${ils(bySt.urgent)}</span><span><i style="background:var(--wa)"></i>סובל דחייה ${ils(bySt.deferrable)}</span><span><i style="background:var(--bad)"></i>מיותר ${ils(bySt.waste)}</span><span><i style="background:var(--ln)"></i>לא סווג ${ils(bySt.none)}</span></div>`:'<small>אין הוצאות בחודש הזה</small>'}</div>
- <h2>לפי קטגוריה</h2><div class=card>${cl.map(([c,v])=>`<div class=tr style="display:block"><div style="display:flex;justify-content:space-between"><span>${esc(c)}</span><b>${ils(v)}</b></div><div class=bar><i style="width:${v/mx*100}%;background:var(--ac)"></i></div></div>`).join('')||'<small>ריק</small>'}</div>`};
-function chart(fc){const W=320,H=110,s=fc.series,vals=s.map(x=>x.bal).concat(fc.floor),mn=Math.min(...vals),mxv=Math.max(...vals),r=mxv-mn||1,X=i=>8+i*(W-16)/(s.length-1),Y=v=>8+(1-(v-mn)/r)*(H-24);
- const pts=s.map((x,i)=>`${X(i)},${Y(x.bal)}`).join(' '),mi=s.findIndex(x=>x.date===fc.min.date);
- return `<svg class=chart viewBox="0 0 ${W} ${H}"><line x1=8 x2=${W-8} y1=${Y(fc.floor)} y2=${Y(fc.floor)} stroke="var(--bad)" stroke-dasharray="4 3"/><polyline points="${pts}" fill="none" stroke="var(--pr)" stroke-width="2"/><circle cx=${X(mi)} cy=${Y(fc.min.bal)} r=4 fill="${fc.below?'var(--bad)':'var(--pr)'}"/><text x=8 y=${H-3} font-size=10 fill="var(--mu)">${fmtD(s[0].date)}</text><text x=${W-8} y=${H-3} font-size=10 text-anchor=end fill="var(--mu)">${fmtD(s[s.length-1].date)}</text></svg>`}
+V.overview=()=>{const s=st(),td=TODAY(),al=alerts(s,td),fc=forecast(s,td),g=goal(s,td),day=num(SET.transfer_day)||11;
+ const ym=td.slice(0,7),done=SET.uploads?.[ym]||[],cards=SET.cards||[];
+ const files=[['עו״ש',done.includes('bank')],...cards.map(c=>['כרטיס '+esc(c),done.includes(c)])];
+ while(files.length<1+(num(SET.card_count)||1))files.push(['כרטיס',false]);
+ const miss=files.filter(f=>!f[1]).length,others=al.filter(a=>a.id!=='upload');
+ const bar=`<div class=hbar><span>Helman's Finance</span><button class=bell data-act=go data-id=alerts aria-label="${al.length} התראות">${svg(ICON.bell)}${al.length?`<b>${al.length}</b>`:''}</button></div>`;
+ const fileCard=miss?`<section><div class=todo><h2>${miss===1?'חסר קובץ אחד':`חסרים ${miss} קבצים`} של ${MON[+ym.slice(5)-1]}</h2><p>בלעדיהם התחזית לא מלאה.</p><div class=files>${files.map(([t,o])=>`<div class="${o?'ok':''}"><i>${o?svg(ICON.ok):''}</i>${t}</div>`).join('')}</div><button class=cta data-act=go data-id=import>העלאת קובץ</button></div></section>`:'';
+ const alertSec=others.length?`<section>${alertsHTML(others,3)}${others.length>3?`<button class="btn s g" data-act=go data-id=alerts>כל ההתראות (${al.length})</button>`:''}</section>`:'';
+ if(!g)return `<header class=hero>${bar}<p class=state style="margin-top:14px">אין עדיין יתרה</p><p class=q>העלו פירוט עו״ש, או הזינו יתרה בהגדרות, ותראו כמה צפוי להישאר.</p></header>${fileCard}${alertSec}`;
+ const start=L.cycleStart(td,day),short=g.bal<g.lo,warn=short&&!g.quiet;
+ const state=g.quiet?'פגרה, בלי העברה'+(short?`. חסרים ${ils(g.gap)} עד המינימום`:''):short?`חסרים ${ils(g.gap)} עד המינימום`:g.bal>g.hi?'מעל היעד':`בתוך היעד, בין ${ils(g.lo)} ל-${ils(g.hi)}`;
+ const down=fc.series.filter(x=>x.date<=g.on).flatMap(x=>x.items.filter(i=>i.x<0).map(i=>({d:x.date,...i})));
+ const cur=L.catSpend(T.tx,start,td),pStart=L.cycleStart(L.addD(start,-1),day),prev=L.catSpend(T.tx,pStart,addD(pStart,diff(td,start)));
+ const sorted=Object.entries(cur).filter(c=>c[0]!=='אחר').sort((a,b)=>b[1]-a[1]),top=sorted.slice(0,4),rest=sum(sorted.slice(4),c=>c[1])+(cur['אחר']||0);
+ if(rest)top.push(['אחר',rest]);
+ const spent=sum(top,c=>c[1]);
+ // ההשוואה לאותה נקודה במחזור הקודם, לא למחזור שלם
+ const more=([c,v])=>c!=='אחר'&&prev[c]&&v-prev[c]>=200&&v>prev[c]*1.2?`<small class=up>${ils(v-prev[c])} יותר מבאותו זמן בחודש שעבר</small>`:'';
+ return `<header class="hero${warn?' short':''}">${bar}
+ <p class=q>צפוי להישאר ב-${+g.on.slice(8)} ב${MON[+g.on.slice(5,7)-1]}</p><div class=big>${ils(g.bal)}</div><p class=state>${state}</p>
+ ${chart(s,fc,g,start,td,warn)}
+ <div class=two><div><span>עכשיו בחשבון</span><strong>${ils(fc.start)}</strong>${fc.anchorDate<td?`<span>לפי קובץ מ-${fmtD(fc.anchorDate)}</span>`:''}</div>
+ ${g.quiet||!g.want?'':`<div><span>נכנסו מתוך ${ils(g.want)}</span><strong>${ils(g.got)}</strong><div class=pr><i style="width:${Math.min(100,g.got/g.want*100)}%"></i></div></div>`}</div></header>
+ ${fileCard}${alertSec}
+ <section><h2>יורד עד ה-${+g.on.slice(8)} <span>${ils(-sum(down,i=>i.x))}</span></h2>${down.map(i=>`<div class=r><span class=day>${+i.d.slice(8)}<small>${MON[+i.d.slice(5,7)-1].slice(0,3)}׳</small></span><span class=m>${esc(i.l)}</span><strong>${ils(-i.x)}</strong></div>`).join('')||'<p class=mu>אין חיובים ידועים עד אז.</p>'}${fc.cardKnown?'':'<p class=mu>חיוב האשראי הבא לא נכלל, אין עדיין פירוט אשראי.</p>'}</section>
+ <section><h2>לאן הלך הכסף <span>${spent?`${ils(spent)} מאז ה-${day}`:''}</span></h2>${spent?`<div class=stack>${top.map((c,i)=>`<i style="flex:${c[1]};background:var(--c${i+1})"></i>`).join('')}</div>${top.map((c,i)=>`<div class=r><i class=dot style="background:var(--c${i+1})"></i><span class=m>${esc(c[0])}${more(c)}</span><strong>${ils(c[1])}</strong></div>`).join('')}`:`<p class=mu>חסר קובץ: אין עדיין הוצאות מאז ה-${day}.</p>`}</section>`};
+function chart(s,fc,g,start,td,warn){const n=diff(g.on,start),past=[],fut=[[diff(td,start),fc.start]];
+ for(let i=0;i<=diff(td,start);i++)past.push([i,L.balanceOn(s,addD(start,i))]);
+ for(const x of fc.series)if(x.date<=g.on)fut.push([diff(x.date,start),x.bal]);
+ const all=[...past,...fut].map(p=>p[1]),mx=Math.max(g.hi,...all)*1.05,mn=Math.min(0,...all);
+ const X=i=>6+i*338/n,Y=v=>8+(1-(v-mn)/(mx-mn||1))*112;
+ // קו מדרגות: היתרה משתנה ביום של החיוב
+ const P=a=>a.map(([i,v],k)=>(k?`${X(i).toFixed(1)},${Y(a[k-1][1]).toFixed(1)} `:'')+`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+ const c=warn?'var(--warn)':'var(--mint)',tx=X(diff(td,start));
+ return `<svg class=ch viewBox="0 0 350 150" role=img aria-label="היתרה מ-${fmtD(start)} עד ${fmtD(g.on)}"><rect x=6 width=338 y="${Y(g.hi)}" height="${Y(g.lo)-Y(g.hi)}" fill="var(--mint)" opacity=".35"/>
+ <polygon points="${X(0)},${Y(mn)} ${P(past)} ${tx},${Y(mn)}" fill="var(--deep2)"/><polyline points="${P(past)}" fill=none stroke="var(--onDeep)" stroke-width=2.5 stroke-linejoin=round />
+ <polyline points="${P(fut)}" fill=none stroke="${c}" stroke-width=2 stroke-dasharray="3 4"/><text x=10 y="${Y(g.hi)-6}" direction=rtl text-anchor=end>היעד</text>
+ <circle cx="${tx}" cy="${Y(fc.start)}" r=5 fill="var(--onDeep)"/><circle cx=342 cy="${Y(g.bal)}" r=6 fill="${c}"/>
+ <text x=6 y=142 direction=ltr>${+start.slice(8)}.${+start.slice(5,7)}</text>${tx>55&&tx<295?`<text x="${tx}" y=142 text-anchor=middle>היום</text>`:''}<text x=344 y=142 direction=ltr text-anchor=end>${+g.on.slice(8)}.${+g.on.slice(5,7)}</text></svg>`}
 
 const txRow=t=>{const inc=t.kind==='income',mut=t.kind==='settle'||t.kind==='xfer';
  return `<div class=tr data-act=txedit data-id="${t.id}"><div class=mid><b>${esc(t.descr)}${t.kind==='settle'?'<span class=tag>חיוב כרטיס – לא נספר</span>':''}${t.urgency?`<span class="tag ${UC[t.urgency]}">${UL[t.urgency]}</span>`:t.kind==='expense'?'<span class="tag d" style="background:var(--bad2);color:var(--bad)">לסווג</span>':''}</b><small>${fmtD(t.date)} · ${esc(t.cat||(inc?'הכנסה':''))} · ${VIA[t.via]||''}</small></div><div class="amt ${inc?'inc':mut?'mu':''}">${inc?'+':mut?'':'-'}${ils2(t.amt)}</div></div>`};
@@ -100,7 +120,8 @@ V.cal=()=>{let d='';const rows=agenda().map(a=>{let h='';if(a.d!==d){d=a.d;const
  return `<div class=row style="margin-top:0"><button class=btn data-act=evnew>+ אירוע / משימה</button></div><h2>יומן משותף – 75 הימים הקרובים</h2><div class=card>${rows||'<small>ריק</small>'}</div>`};
 V.alerts=()=>`<h2>כל ההתראות</h2>${alertsHTML(alerts(st(),TODAY()),99)||'<div class=card>אין</div>'}`;
 
-V.more=()=>`<div class=grid2>${[['import','העלאת קובץ','עו״ש, אשראי, אקסל'],['kid','ילדה','יעד 100,000 ₪'],['funds','קופות גמל','יתרות ושחרור'],['claims','החזרים','קבלות שמחכות'],['checks','צ׳קים','שכירות'],['recs','קבועות','ניהול חיובים חוזרים'],['rules','כללי מיון','מה האפליקציה למדה'],['settings','הגדרות','רצפה, קטגוריות, התראות']].map(([k,t,s])=>`<button class=mi data-act=go data-id=${k}><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
+V.year=()=>`<h2>השנה</h2><div class=card>המסך הזה בבנייה.</div>`;
+V.more=()=>`<div class=grid2>${[['queue','תור','דברים שמחכים לסיווג'],['cal','יומן','מה צפוי בקרוב'],['import','העלאת קובץ','עו״ש, אשראי, אקסל'],['kid','ילדה','יעד 100,000 ₪'],['funds','קופות גמל','יתרות ושחרור'],['claims','החזרים','קבלות שמחכות'],['checks','צ׳קים','שכירות'],['recs','קבועות','ניהול חיובים חוזרים'],['rules','כללי מיון','מה האפליקציה למדה'],['settings','הגדרות','רצפה, קטגוריות, התראות']].map(([k,t,s])=>`<button class=mi data-act=go data-id=${k}><b>${t}</b><small>${s}</small></button>`).join('')}</div>`;
 
 V.kid=()=>{const k=SET.kid||{},dep=sum(T.kid_deposits),bl=num(k.bl_monthly),tg=num(k.target);let body='';
  if(!k.birth)body='<div class=card><small>הזינו תאריך לידה בהגדרות הילדה כדי לחשב.</small></div>';else{
@@ -122,17 +143,20 @@ V.settings=()=>{const c=SET.cats||[];return `<h2>הגדרות</h2><div class=car
  <h2>זיהוי הכנסות (העברות מהחשבון הפרטי)</h2><div class=card><small>טקסט שמופיע בעו״ש בהעברה שנכנסת מכם: ${(SET.income_patterns||[]).map(esc).join(' · ')||'עוד לא הוגדר'}</small><div class=row><button class="btn g" data-act=addpat>+ טקסט</button></div></div>
  <h2>התראות ואפליקציה</h2><div class=card><div class=row><button class=btn data-act=pushon>הפעלת התראות במכשיר הזה</button><button class="btn g" data-act=install>התקנה למסך הבית</button><button class="btn g" data-act=backup>גיבוי: הורדת כל הנתונים</button><button class="btn g" data-act=logout>יציאה</button></div></div>`};
 
-function draw(){const nav=[['overview','סקירה'],['tx','תנועות'],['queue','תור'],['cal','יומן'],['more','עוד']],s=st(),q=T.recurring.filter(r=>r.status==='pending').length+T.tx.filter(t=>t.kind==='expense'&&!t.urgency).length;
+function draw(){const nav=[['overview','בית'],['tx','תנועות'],['add','הוספה'],['year','השנה'],['more','עוד']],q=T.recurring.filter(r=>r.status==='pending').length+T.tx.filter(t=>t.kind==='expense'&&!t.urgency).length;
  const base=nav.find(n=>n[0]===view)?view:(['alerts'].includes(view)?'overview':'more');
+ document.body.classList.toggle('home',!V[view]||view==='overview');
  $('#who').textContent=ME?({alex:'Alex',sapir:'Sapir'}[ME]):'';
  const f=V[view]||V.overview;let h;try{h=f()}catch(e){h=`<div class="card bad">שגיאה: ${esc(e.message)}</div>`;console.error(e)}
  const y=scrollY;$('#app').innerHTML=(base==='more'&&view!=='more'?'<button class="btn s g" data-act=go data-id=more style="margin-bottom:4px">→ חזרה</button>':'')+h;scrollTo(0,y);
- $('#nav').innerHTML=nav.map(([k,l])=>`<button class="${k===base?'on':''}" data-act=go data-id=${k}><svg viewBox="0 0 24 24">${ICON[k==='cal'?'cal':k]}</svg>${l}${k==='queue'&&q?`<b>${q>99?'99+':q}</b>`:''}</button>`).join('')}
+ $('#nav').innerHTML=nav.map(([k,l])=>k==='add'?`<button class=add data-act=add aria-label="${l}">${svg(ICON.add)}</button>`:`<button class="${k===base?'on':''}" data-act=go data-id=${k}>${svg(ICON[k])}${l}${k==='more'&&q?`<b>${q>99?'99+':q}</b>`:''}</button>`).join('')}
 /* ---------- actions ---------- */
 const go=v=>{view=v;history.replaceState(null,'','#'+v);scrollTo(0,0);render()};
 async function addRule(pattern,cat,urgency){if(!pattern)return;await sb.from('rules').upsert({pattern,cat:cat||null,urgency:urgency||null},{onConflict:'pattern'});await load('rules')}
 const A={
- go:e=>go(e.dataset.id),mprev:()=>{month=shiftM(month,-1);render()},mnext:()=>{month=shiftM(month,1);render()},
+ go:e=>go(e.dataset.id),
+ add:()=>modal(`<h3>הוספה</h3><div class=adds><button class=cta data-act=addimp>העלאת קובץ</button><button class="btn g" data-act=quick>הוצאה או הכנסה ידנית</button><button class="btn g" data-act=addclaim>החזר</button><button class="btn g" data-act=evnew>אירוע</button></div>`),
+ addimp:()=>{closeM();go('import')},addclaim:()=>A.claimedit({dataset:{}}),mprev:()=>{month=shiftM(month,-1);render()},mnext:()=>{month=shiftM(month,1);render()},
  ack:async e=>{const a={...(SET.acks||{}),[e.dataset.id]:1};await saveSet({acks:a})},
  quick:()=>form('הוספה ידנית',[{k:'t',l:'כמו "שופרסל 340". פלוס בהתחלה להכנסה'},{k:'via',l:'אמצעי',t:'select',o:[['card','אשראי'],['cash','מזומן'],['bank','בנק']]},{k:'date',l:'תאריך',t:'date'}],{via:'card',date:TODAY()},async o=>{
   const p=parseQ(o.t||'');if(!p.amt)return toast('חסר סכום');const c=p.kind==='expense'?classify(p.desc,st()):{cat:null,urgency:null},u=p.kind==='expense'?(c.urgency||(c.cat?urgencyFor(c.cat,p.desc,st()):null)):null;
@@ -234,7 +258,7 @@ async function enablePush(){try{if(!('serviceWorker'in navigator)||!('PushManage
  if(await Notification.requestPermission()!=='granted')return toast('ההתראות נחסמו בהגדרות הדפדפן');
  const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(cfg.VAPID_PUBLIC_KEY)});
  const {error}=await sb.from('push_subs').upsert({endpoint:s.endpoint,person:ME,sub:s.toJSON()});if(error)throw error;toast('התראות הופעלו במכשיר הזה')}catch(e){toast('שגיאה: '+e.message)}}
-function loginUI(msg){$('#nav').innerHTML='';$('#app').innerHTML=`<form class="card login" id=lf><h3>כניסה</h3><p class=mu>${msg||'מייל וסיסמה.'}</p><input id=em type=email inputmode=email placeholder="email" autocomplete=username required><label class=fl>סיסמה<input id=pw type=password autocomplete=current-password required></label><div class=row><button class=btn>כניסה</button></div></form>`;
+function loginUI(msg){$('#nav').innerHTML='';$('#app').innerHTML=`<form class="card login" id=lf><h3>Helman\'s Finance</h3><p class=mu>${msg||'מייל וסיסמה.'}</p><input id=em type=email inputmode=email placeholder="email" autocomplete=username required><label class=fl>סיסמה<input id=pw type=password autocomplete=current-password required></label><div class=row><button class=btn>כניסה</button></div></form>`;
  $('#lf').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim().toLowerCase(),password:$('#pw').value});if(error)return toast('מייל או סיסמה שגויים');boot()}}
 async function boot(){const {data:{session}}=await sb.auth.getSession();if(!session)return loginUI();
  const {data:me,error}=await sb.rpc('me');if(error||!me){await sb.auth.signOut();return loginUI('הכתובת הזו לא מורשית לאפליקציה.')}

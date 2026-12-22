@@ -2,7 +2,9 @@
 const go=v=>{view=v;history.replaceState(null,'','#'+v);scrollTo(0,0);render()};
 async function addRule(pattern,cat,urgency){if(!pattern)return;await sb.from('rules').upsert({pattern,cat:cat||null,urgency:urgency||null},{onConflict:'pattern'});await load('rules')}
 const A={
- go:e=>go(e.dataset.id),mprev:()=>{month=shiftM(month,-1);render()},mnext:()=>{month=shiftM(month,1);render()},
+ go:e=>go(e.dataset.id),
+ add:()=>modal(`<h3>הוספה</h3><div class=adds><button class=cta data-act=addimp>העלאת קובץ</button><button class="btn g" data-act=quick>הוצאה או הכנסה ידנית</button><button class="btn g" data-act=addclaim>החזר</button><button class="btn g" data-act=evnew>אירוע</button></div>`),
+ addimp:()=>{closeM();go('import')},addclaim:()=>A.claimedit({dataset:{}}),mprev:()=>{month=shiftM(month,-1);render()},mnext:()=>{month=shiftM(month,1);render()},
  ack:async e=>{const a={...(SET.acks||{}),[e.dataset.id]:1};await saveSet({acks:a})},
  quick:()=>form('הוספה ידנית',[{k:'t',l:'כמו "שופרסל 340". פלוס בהתחלה להכנסה'},{k:'via',l:'אמצעי',t:'select',o:[['card','אשראי'],['cash','מזומן'],['bank','בנק']]},{k:'date',l:'תאריך',t:'date'}],{via:'card',date:TODAY()},async o=>{
   const p=parseQ(o.t||'');if(!p.amt)return toast('חסר סכום');const c=p.kind==='expense'?classify(p.desc,st()):{cat:null,urgency:null},u=p.kind==='expense'?(c.urgency||(c.cat?urgencyFor(c.cat,p.desc,st()):null)):null;
@@ -104,7 +106,7 @@ async function enablePush(){try{if(!('serviceWorker'in navigator)||!('PushManage
  if(await Notification.requestPermission()!=='granted')return toast('ההתראות נחסמו בהגדרות הדפדפן');
  const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(cfg.VAPID_PUBLIC_KEY)});
  const {error}=await sb.from('push_subs').upsert({endpoint:s.endpoint,person:ME,sub:s.toJSON()});if(error)throw error;toast('התראות הופעלו במכשיר הזה')}catch(e){toast('שגיאה: '+e.message)}}
-function loginUI(msg){$('#nav').innerHTML='';$('#app').innerHTML=`<form class="card login" id=lf><h3>כניסה</h3><p class=mu>${msg||'מייל וסיסמה.'}</p><input id=em type=email inputmode=email placeholder="email" autocomplete=username required><label class=fl>סיסמה<input id=pw type=password autocomplete=current-password required></label><div class=row><button class=btn>כניסה</button></div></form>`;
+function loginUI(msg){$('#nav').innerHTML='';$('#app').innerHTML=`<form class="card login" id=lf><h3>Helman\'s Finance</h3><p class=mu>${msg||'מייל וסיסמה.'}</p><input id=em type=email inputmode=email placeholder="email" autocomplete=username required><label class=fl>סיסמה<input id=pw type=password autocomplete=current-password required></label><div class=row><button class=btn>כניסה</button></div></form>`;
  $('#lf').onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim().toLowerCase(),password:$('#pw').value});if(error)return toast('מייל או סיסמה שגויים');boot()}}
 async function boot(){const {data:{session}}=await sb.auth.getSession();if(!session)return loginUI();
  const {data:me,error}=await sb.rpc('me');if(error||!me){await sb.auth.signOut();return loginUI('הכתובת הזו לא מורשית לאפליקציה.')}

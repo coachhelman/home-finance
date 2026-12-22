@@ -33,7 +33,7 @@ for(let i=13;i>=0;i--){const m=last-i,d=n=>ymd(ny,m,n),mm=+d(11).slice(5,7),wave
 tx.sort((a,b)=>b.date.localeCompare(a.date));
 const ym=NOW.slice(0,7),files=S0==='done'?['bank','1111','2222','3333']:['bank','1111'];
 const settings={floor:1500,target_min:1500,target_max:2000,transfer_day:11,transfer_est:12000,card_day:2,upload_day:3,card_count:3,cards:['1111','2222','3333'],income_patterns:['העברה מהפרטי'],
- balance:{amt:S0==='short'?8900:S0==='summer'?9600:11800,date:NOW},uploads:{[ym]:files},kid:{},
+ balance:{amt:S0==='short'?9400:S0==='summer'?9600:9100,date:NOW},uploads:{[ym]:files},kid:{},
  cats:['שכירות','מכולת ומזון','מסעדות וקפה','חשבונות בית','תקשורת','בריאות','ילדה','ביגוד','ביטוחים','עמלות','אחר'],cats_off:[],urgency_default:{}};
 const DB={tx,settings:[{id:1,data:settings}],rules:[],checks:[],kid_deposits:[],funds:[],push_subs:[],
  recurring:[{id:'r1',name:'שכירות',match_key:'שכירות',amt:3500,day:1,via:'bank',status:'active'},{id:'r2',name:'חשמל',match_key:'חברת החשמל',amt:410,day:28,via:'bank',status:'active'}],

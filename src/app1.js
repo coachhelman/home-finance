@@ -43,7 +43,8 @@ function form(title,F,v,onSave,onDel,extra=''){
  $('#fc').onclick=closeM;
  $('#fs').onclick=async()=>{const o={};for(const f of F){const el=$('#f_'+f.k);let x=f.t==='check'?el.checked:el.value;if(f.t==='number'){x=String(x).trim()===''?null:parseFloat(String(x).replace(',','.'));if(x!==null&&isNaN(x))x=null}else if(f.t==='date'&&x==='')x=null;o[f.k]=x}await onSave(o)};
  if(onDel)$('#fd').onclick=async()=>{if(await ask('למחוק?','מחיקה'))await onDel()}}
-const ICON={overview:'<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',tx:'<path d="M4 6h16M4 12h16M4 18h10"/>',queue:'<path d="M5 12l5 5L20 7"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+const svg=p=>`<svg class=i viewBox="0 0 24 24">${p}</svg>`;
+const ICON={overview:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',tx:'<path d="M4 7h16M4 12h16M4 17h10"/>',add:'<path d="M12 5v14M5 12h14"/>',year:'<path d="M5 20v-6M12 20V9M19 20V4"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',bell:'<path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4"/>',ok:'<path d="M5 12l5 5L20 7"/>'};
 const monthTx=m=>T.tx.filter(t=>t.date.slice(0,7)===m);
 const mnav=()=>`<div class=mn><button data-act=mprev>›</button><span>${mLabel(month)}</span><button data-act=mnext>‹</button></div>`;
 const kpi=(l,v,c='',sub='')=>`<div class=kpi><small>${l}</small><b class="${c}">${v}</b>${sub?`<br><em>${sub}</em>`:''}</div>`;

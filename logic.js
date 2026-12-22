@@ -110,6 +110,11 @@ function alerts(st,today){const L=[],S=st.settings,tx=st.tx;const add=(o)=>L.pus
  const un=tx.filter(t=>t.kind==='expense'&&!t.urgency).length;if(un)add({id:'urg',level:'info',title:`${un} הוצאות מחכות לסיווג דחיפות`,body:'',push:false,ref:{type:'queue'}});
  for(const c of st.claims||[]){if(c.state==='received')continue;const n=diff(today,c.state==='sent'&&c.sent_on||c.opened);if(n>=14)add({id:'cl_'+c.id,level:'warn',title:`החזר "${c.descr}" מחכה ${n} ימים`,body:c.state==='todo'?'עוד לא נשלח':'נשלח, לא התקבל',push:(n-14)%7===0})}
  return L}
-const api={tok,suggestUrgency,classify,iso,addD,diff,monthDay,nextMonth,keyOf,urgencyFor,parseQ,forecast,goal,alerts,pendingCard,bankDelta,SETTLE,DICT,num,nextOcc};
+// תחילת המחזור (11 עד 10) שבו נמצא today
+const cycleStart=(today,day)=>{const s=monthDay(today.slice(0,7),day);return s<=today?s:monthDay(addD(today.slice(0,7)+'-01',-1).slice(0,7),day)};
+// היתרה בסוף יום d, מחושבת מהעוגן (גם אחורה)
+const balanceOn=(st,d)=>{const a=st.settings.balance;return num(a.amt)+bankDelta(st.tx,a.date)-bankDelta(st.tx,d)};
+const catSpend=(tx,from,to)=>{const c={};for(const t of tx)if(t.kind==='expense'&&t.date>=from&&t.date<=to){const k=t.cat||'ללא קטגוריה';c[k]=(c[k]||0)+num(t.amt)}return c};
+const api={cycleStart,balanceOn,catSpend,missingFiles,tok,suggestUrgency,classify,iso,addD,diff,monthDay,nextMonth,keyOf,urgencyFor,parseQ,forecast,goal,alerts,pendingCard,bankDelta,SETTLE,DICT,num,nextOcc};
 root.HFLogic=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
