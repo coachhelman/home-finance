@@ -84,3 +84,13 @@ button.r{width:100%;background:none;border:0;border-bottom:1px solid var(--ln);f
 button.r:last-child{border:0}.r .m small{color:var(--mu)}
 .io{display:block;height:5px;border-radius:3px;margin-top:4px}
 .ysum{text-align:center;padding:12px 0}.ysum b{display:block;font-size:40px;font-weight:600}.ysum small{display:block}
+/* שאר המסכים, באותה שפה של הבית */
+body:not(.home) #app{padding-inline:20px}
+body:not(.home) #app h2{font-size:18px;color:var(--tx);margin:26px 0 10px;gap:8px}
+.card,.kpi,.mi{border:0;border-radius:18px;box-shadow:0 0 0 1px var(--ln)}
+.card{padding:14px 16px;margin:10px 0}
+.tr{min-height:56px}
+.al{border:0;border-inline-start:4px solid var(--mu);border-radius:14px;padding:12px 14px}
+.al.bad{border-inline-start-color:var(--bad)}.al.warn{border-inline-start-color:var(--wa)}.al.info{border-inline-start-color:var(--pr)}
+input,select,textarea{min-height:44px;border-radius:12px}input[type=checkbox]{min-height:0}
+.sheet{border-radius:28px 28px 0 0;padding-inline:20px}
