@@ -7,6 +7,7 @@
 <header id="top"><div class="brand"><i></i>Helman's Finance</div><div id="who"></div></header>
 <main id="app"></main><nav id="nav"></nav><div id="mod"></div><div id="toast"></div>
 <script>
+(()=>{ // בלוק סגור: שלא יתנגש עם משתני האפליקציה
 // מצב לפי ?s=ok|short|summer|empty|done|login . לא עולה לאתר (Deploy מעתיק רשימה סגורה)
 const S0=new URLSearchParams(location.search).get('s')||'ok';
 const NOW=S0==='summer'?'2026-07-22':'2026-12-22';
@@ -52,6 +53,7 @@ window.HF={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',VAPID_PUBLIC_KEY:''};
 window.supabase={createClient:()=>({from:q,rpc:async()=>({data:'alex'}),channel(){const c={on:()=>c,subscribe:()=>c};return c},
  auth:{getSession:async()=>({data:{session:S0==='login'?null:{}}}),signInWithPassword:async()=>({error:1}),signOut:async()=>{}}})};
 Object.defineProperty(navigator,'serviceWorker',{value:{register:()=>{}},configurable:true});
+})();
 </script>
 <script src="vendor/xlsx.full.min.js"></script><script src="logic.js"></script><script src="app.js"></script>
 </body></html>
