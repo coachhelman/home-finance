@@ -55,45 +55,37 @@ function alertActs(a){const r=a.ref;if(!r)return'';
  if(r.type==='queue')return `<div class=acts><button class="btn s" data-act=go data-id=queue>לתור</button></div>`;if(r.type==='benefit')return `<div class=acts><button class="btn s ok" data-act=bendone data-id="${r.id}">טופל</button><button class="btn s g" data-act=recedit data-id="${r.id}">עריכה</button></div>`;return''}
 /* ---------- views ---------- */
 const V={};
+const openRows=new Set();
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)e.target.open?openRows.add(k):openRows.delete(k)},true);
+const big=(n,c='big')=>{const t=Math.abs(n).toLocaleString('he-IL',{maximumFractionDigits:0});return `<div class="${c}${t.length>7?' long':''}"><bdi>${n<0?'-':''}<i>₪</i>${t}</bdi></div>`};
+const CHEV=svg('<path d="M6 9l6 6 6-6"/>'),FWD=svg('<path d="M15 6l-6 6 6 6"/>'),BACK=svg('<path d="M9 6l6 6-6 6"/>'),UP=svg('<path d="M12 16V5M7 10l5-5 5 5M5 19h14"/>');
 V.overview=()=>{const s=st(),td=TODAY(),al=alerts(s,td),fc=forecast(s,td),g=goal(s,td),day=num(SET.transfer_day)||11;
  const ym=td.slice(0,7),done=SET.uploads?.[ym]||[],cards=SET.cards||[];
- const files=[['עו״ש',done.includes('bank')],...cards.map(c=>['כרטיס '+esc(c),done.includes(c)])];
- while(files.length<1+(num(SET.card_count)||1))files.push(['כרטיס',false]);
- const miss=files.filter(f=>!f[1]).length,others=al.filter(a=>a.id!=='upload');
- const bar=`<div class=hbar><span>Helman's Finance</span><button class=bell data-act=go data-id=alerts aria-label="${al.length} התראות">${svg(ICON.bell)}${al.length?`<b>${al.length}</b>`:''}</button></div>`;
- const fileCard=miss?`<section><div class=todo><h2>${miss===1?'חסר קובץ אחד':`חסרים ${miss} קבצים`} של ${MON[+ym.slice(5)-1]}</h2><p>בלעדיהם התחזית לא מלאה.</p><div class=files>${files.map(([t,o])=>`<div class="${o?'ok':''}"><i>${o?svg(ICON.ok):''}</i>${t}</div>`).join('')}</div><button class=cta data-act=go data-id=import>העלאת קובץ</button></div></section>`:'';
- const alertSec=others.length?`<section>${alertsHTML(others,3)}${others.length>3?`<button class="btn s g" data-act=go data-id=alerts>כל ההתראות (${al.length})</button>`:''}</section>`:'';
- if(!g)return `<header class=hero>${bar}<p class=state style="margin-top:14px">אין עדיין יתרה</p><p class=q>העלו פירוט עו״ש, או הזינו יתרה בהגדרות, ותראו כמה צפוי להישאר.</p></header>${fileCard}${alertSec}`;
+ const files=[done.includes('bank'),...cards.map(c=>done.includes(c))];
+ while(files.length<1+(num(SET.card_count)||1))files.push(false);
+ const miss=files.filter(f=>!f).length;
+ const bar=`<div class=hbar><div><b>${MON[+ym.slice(5)-1]}</b>${g?`<small>עוד ${diff(g.on,td)} ימים</small>`:''}</div><button class=bell data-act=go data-id=alerts aria-label="${al.length} התראות">${svg(ICON.bell)}${al.length?`<b>${al.length}</b>`:''}</button></div>`;
+ const task=miss?`<button class=task data-act=go data-id=import>${UP}<span>${miss===1?'חסר קובץ אחד':`חסרים ${miss} קבצים`}</span>${FWD}</button>`:'';
+ if(!g)return `${bar}<h1 style="margin-top:72px">אין עדיין יתרה</h1><p class=mu>העלו פירוט עו״ש, או הזינו יתרה, ותראו כמה צפוי להישאר.</p><button class=main data-act=go data-id=import>העלאת קובץ</button><button class="r z" data-act=setbal>הזנת יתרה ידנית</button>`;
  const start=L.cycleStart(td,day),short=g.bal<g.lo,warn=short&&!g.quiet;
  const state=g.quiet?'פגרה, בלי העברה'+(short?`. חסרים ${ils(g.gap)} עד המינימום`:''):short?`חסרים ${ils(g.gap)} עד המינימום`:g.bal>g.hi?'מעל היעד':`בתוך היעד, בין ${ils(g.lo)} ל-${ils(g.hi)}`;
- const down=fc.series.filter(x=>x.date<=g.on).flatMap(x=>x.items.filter(i=>i.x<0).map(i=>({d:x.date,...i})));
+ const down=fc.series.filter(x=>x.date<=g.on).flatMap(x=>x.items.filter(i=>i.x<0).map(i=>({d:x.date,...i}))),due=-sum(down,i=>i.x);
  const cur=L.catSpend(T.tx,start,td),pStart=L.cycleStart(L.addD(start,-1),day),prev=L.catSpend(T.tx,pStart,addD(pStart,diff(td,start)));
  const sorted=Object.entries(cur).filter(c=>c[0]!=='אחר').sort((a,b)=>b[1]-a[1]),top=sorted.slice(0,4),rest=sum(sorted.slice(4),c=>c[1])+(cur['אחר']||0);
  if(rest)top.push(['אחר',rest]);
  const spent=sum(top,c=>c[1]);
  // ההשוואה לאותה נקודה במחזור הקודם, לא למחזור שלם
  const more=([c,v])=>c!=='אחר'&&prev[c]&&v-prev[c]>=200&&v>prev[c]*1.2?`<small class=up>${ils(v-prev[c])} יותר מבאותו זמן בחודש שעבר</small>`:'';
- return `<header class="hero${warn?' short':''}">${bar}
- <p class=q>צפוי להישאר ב-${+g.on.slice(8)} ב${MON[+g.on.slice(5,7)-1]}</p><div class=big>${ils(g.bal)}</div><p class=state>${state}</p>
- ${chart(s,fc,g,start,td,warn)}
- <div class=two><div><span>עכשיו בחשבון</span><strong>${ils(fc.start)}</strong>${fc.anchorDate<td?`<span>לפי קובץ מ-${fmtD(fc.anchorDate)}</span>`:''}</div>
- ${g.quiet||!g.want?'':`<div><span>נכנסו מתוך ${ils(g.want)}</span><strong>${ils(g.got)}</strong><div class=pr><i style="width:${Math.min(100,g.got/g.want*100)}%"></i></div></div>`}</div></header>
- ${fileCard}${alertSec}
- <section><h2>יורד עד ה-${+g.on.slice(8)} <span>${ils(-sum(down,i=>i.x))}</span></h2>${down.map(i=>`<div class=r><span class=day>${+i.d.slice(8)}<small>${MON[+i.d.slice(5,7)-1].slice(0,3)}׳</small></span><span class=m>${esc(i.l)}</span><strong>${ils(-i.x)}</strong></div>`).join('')||'<p class=mu>אין חיובים ידועים עד אז.</p>'}${fc.cardKnown?'':'<p class=mu>חיוב האשראי הבא לא נכלל, אין עדיין פירוט אשראי.</p>'}</section>
- <section><h2>לאן הלך הכסף <span>${spent?`${ils(spent)} מאז ה-${day}`:''}</span></h2>${spent?`<div class=stack>${top.map((c,i)=>`<i style="flex:${c[1]};background:var(--c${i+1})"></i>`).join('')}</div>${top.map((c,i)=>`<div class=r><i class=dot style="background:var(--c${i+1})"></i><span class=m>${esc(c[0])}${more(c)}</span><strong>${ils(c[1])}</strong></div>`).join('')}`:`<p class=mu>חסר קובץ: אין עדיין הוצאות מאז ה-${day}.</p>`}</section>`};
-function chart(s,fc,g,start,td,warn){const n=diff(g.on,start),past=[],fut=[[diff(td,start),fc.start]];
- for(let i=0;i<=diff(td,start);i++)past.push([i,L.balanceOn(s,addD(start,i))]);
- for(const x of fc.series)if(x.date<=g.on)fut.push([diff(x.date,start),x.bal]);
- const all=[...past,...fut].map(p=>p[1]),mx=Math.max(g.hi,...all)*1.05,mn=Math.min(0,...all);
- const X=i=>6+i*338/n,Y=v=>8+(1-(v-mn)/(mx-mn||1))*112;
- // קו מדרגות: היתרה משתנה ביום של החיוב
- const P=a=>a.map(([i,v],k)=>(k?`${X(i).toFixed(1)},${Y(a[k-1][1]).toFixed(1)} `:'')+`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
- const c=warn?'var(--warn)':'var(--mint)',tx=X(diff(td,start));
- return `<svg class=ch viewBox="0 0 350 150" role=img aria-label="היתרה מ-${fmtD(start)} עד ${fmtD(g.on)}"><rect x=6 width=338 y="${Y(g.hi)}" height="${Y(g.lo)-Y(g.hi)}" fill="var(--mint)" opacity=".35"/>
- <polygon points="${X(0)},${Y(mn)} ${P(past)} ${tx},${Y(mn)}" fill="var(--deep2)"/><polyline points="${P(past)}" fill=none stroke="var(--onDeep)" stroke-width=2.5 stroke-linejoin=round />
- <polyline points="${P(fut)}" fill=none stroke="${c}" stroke-width=2 stroke-dasharray="3 4"/><text x=10 y="${Y(g.hi)-6}" direction=rtl text-anchor=end>היעד</text>
- <circle cx="${tx}" cy="${Y(fc.start)}" r=5 fill="var(--onDeep)"/><circle cx=342 cy="${Y(g.bal)}" r=6 fill="${c}"/>
- <text x=6 y=142 direction=ltr>${+start.slice(8)}.${+start.slice(5,7)}</text>${tx>55&&tx<295?`<text x="${tx}" y=142 text-anchor=middle>היום</text>`:''}<text x=344 y=142 direction=ltr text-anchor=end>${+g.on.slice(8)}.${+g.on.slice(5,7)}</text></svg>`}
+ const li=(when,what,v)=>`<div class=li>${when?`<small>${when}</small>`:''}<span>${what}</span>${v}</div>`;
+ const row=(k,c,t,v,h)=>`<details data-k=${k} ${openRows.has(k)?'open':''}><summary><i class="k ${c}"></i><span>${t}</span><strong>${ils(v)}</strong>${CHEV}</summary>${h}</details>`;
+ const seg=(c,v)=>v>0?`<i class=${c} style="flex:${v}"></i>`:'';
+ return `<div class="${warn?'short':g.quiet?'quiet':''}">${bar}
+ <p class=lbl>יישאר ב-${+g.on.slice(8)} ב${MON[+g.on.slice(5,7)-1]}</p>${big(g.bal)}<p class=st>${state}</p>
+ <div class=strip role=img aria-label="יצא ${ils(spent).replace(/<\/?bdi>/g,'')}, עוד ירד ${ils(due).replace(/<\/?bdi>/g,'')}, יישאר ${ils(g.bal).replace(/<\/?bdi>/g,'')}">${seg('s',spent)}${seg('d',due)}${seg('l',g.bal)}</div>
+ ${row('s','s',`יצא מאז ה-${day}`,spent,top.map(c=>li('',esc(c[0])+more(c),ils(c[1]))).join('')||li('',`חסר קובץ: אין עדיין הוצאות מאז ה-${day}.`,''))}
+ ${row('d','d','עוד ירד',due,(down.map(i=>li(`${+i.d.slice(8)}.${+i.d.slice(5,7)}`,esc(i.l),ils(-i.x))).join('')||li('','אין חיובים ידועים עד אז.',''))+(fc.cardKnown?'':li('','<small>חיוב האשראי הבא לא נכלל, אין עדיין פירוט אשראי.</small>','')))}
+ ${row('n','n','עכשיו בחשבון',fc.start,(g.quiet||!g.want?'':li('',`נכנסו מתוך ${ils(g.want)}`,ils(g.got)))+(fc.anchorDate<td?li('',`לפי קובץ מ-${fmtD(fc.anchorDate)}`,''):li('','נכון להיום','')))}
+ ${task}</div>`};
 
 const txRow=t=>{const inc=t.kind==='income',mut=t.kind==='settle'||t.kind==='xfer';
  return `<div class=tr data-act=txedit data-id="${t.id}"><div class=mid><b>${esc(t.descr)}${t.kind==='settle'?'<span class=tag>חיוב כרטיס – לא נספר</span>':''}${t.urgency?`<span class="tag ${UC[t.urgency]}">${UL[t.urgency]}</span>`:t.kind==='expense'?'<span class="tag d" style="background:var(--bad2);color:var(--bad)">לסווג</span>':''}</b><small>${fmtD(t.date)} · ${esc(t.cat||(inc?'הכנסה':''))} · ${VIA[t.via]||''}</small></div><div class="amt ${inc?'inc':mut?'mu':''}">${inc?'+':mut?'':'-'}${ils2(t.amt)}</div></div>`};
