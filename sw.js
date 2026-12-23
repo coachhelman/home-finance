@@ -1,4 +1,4 @@
-const V='hf-v6',SHELL=['./','index.html','app.js','logic.js','vendor/fonts/plex-hebrew-400.woff2','vendor/fonts/plex-hebrew-500.woff2','vendor/fonts/plex-hebrew-600.woff2','vendor/fonts/plex-latin-400.woff2','vendor/fonts/plex-latin-500.woff2','vendor/fonts/plex-latin-600.woff2','styles.css','config.js','vendor/supabase.js','vendor/xlsx.full.min.js','manifest.webmanifest'];
+const V='hf-v7',SHELL=['./','index.html','app.js','logic.js','vendor/fonts/plex-hebrew-400.woff2','vendor/fonts/plex-hebrew-500.woff2','vendor/fonts/plex-hebrew-600.woff2','vendor/fonts/plex-latin-400.woff2','vendor/fonts/plex-latin-500.woff2','vendor/fonts/plex-latin-600.woff2','styles.css','config.js','vendor/supabase.js','vendor/xlsx.full.min.js','manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(u.origin!==location.origin||e.request.method!=='GET')return;
