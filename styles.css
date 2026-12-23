@@ -28,7 +28,8 @@ input,select,textarea{width:100%;min-height:46px;font:inherit;color:var(--ink);b
 input[type=checkbox]{min-height:0;width:20px;height:20px;flex:none;accent-color:var(--left)}
 .fl{display:block;font-size:14px;color:var(--mute);margin:12px 0 0}.fl>*{margin-top:5px}
 /* שורות */
-.card{margin:4px 0}
+.card{margin:4px 0}.card+.card{border-top:1px solid var(--line);padding-top:12px}
+.sheet .r>.i{width:24px;height:24px;color:var(--ink)}
 .tr,.r:not(.btn){display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-bottom:1px solid var(--line)}.tr:last-child,.r:not(.btn):last-child{border:0}
 button.r:not(.btn){width:100%;background:none;border-width:0 0 1px;font:inherit;color:inherit;text-align:start;cursor:pointer}
 .tr .mid,.r .m{flex:1;min-width:0}.tr .mid b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r .m small{display:block;font-size:14px}

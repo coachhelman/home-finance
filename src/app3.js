@@ -4,7 +4,7 @@ async function addRule(pattern,cat,urgency){if(!pattern)return;await sb.from('ru
 const A={
  go:e=>go(e.dataset.id),
  ysel:e=>{const {m,c}=e.dataset;ysel=m?{m}:c?{c}:null;scrollTo(0,0);render()},
- add:()=>modal(`<h3>הוספה</h3><div class=adds><button class=cta data-act=addimp>העלאת קובץ</button><button class="btn g" data-act=quick>הוצאה או הכנסה ידנית</button><button class="btn g" data-act=addclaim>החזר</button><button class="btn g" data-act=evnew>אירוע</button></div>`),
+ add:()=>modal(`<h3>הוספה</h3>${[['addimp',UP,'העלאת קובץ'],['quick',svg('<path d="M4 12h16M14 6l6 6-6 6"/>'),'הוצאה או הכנסה'],['addclaim',svg('<path d="M9 14l-5-5 5-5M4 9h10a6 6 0 010 12h-3"/>'),'החזר'],['evnew',svg('<path d="M5 6h14v14H5zM5 11h14M9 3v5M15 3v5"/>'),'אירוע']].map(([a,i,t])=>`<button class=r data-act=${a}>${i}<span class=m>${t}</span></button>`).join('')}`),
  addimp:()=>{closeM();go('import')},addclaim:()=>A.claimedit({dataset:{}}),mprev:()=>{month=shiftM(month,-1);render()},mnext:()=>{month=shiftM(month,1);render()},
  ack:async e=>{const a={...(SET.acks||{}),[e.dataset.id]:1};await saveSet({acks:a})},
  quick:()=>form('הוספה ידנית',[{k:'t',l:'כמו "שופרסל 340". פלוס בהתחלה להכנסה'},{k:'via',l:'אמצעי',t:'select',o:[['card','אשראי'],['cash','מזומן'],['bank','בנק']]},{k:'date',l:'תאריך',t:'date'}],{via:'card',date:TODAY()},async o=>{

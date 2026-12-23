@@ -46,7 +46,7 @@ function form(title,F,v,onSave,onDel,extra=''){
 const svg=p=>`<svg class=i viewBox="0 0 24 24">${p}</svg>`;
 const ICON={overview:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',tx:'<path d="M4 7h16M4 12h16M4 17h10"/>',add:'<path d="M12 5v14M5 12h14"/>',year:'<path d="M5 20v-6M12 20V9M19 20V4"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',bell:'<path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4"/>',ok:'<path d="M5 12l5 5L20 7"/>'};
 const monthTx=m=>T.tx.filter(t=>t.date.slice(0,7)===m);
-const mnav=()=>`<div class=mn><button data-act=mprev>›</button><span>${mLabel(month)}</span><button data-act=mnext>‹</button></div>`;
+const mnav=()=>`<div class=mn><button data-act=mprev aria-label="חודש קודם">${BACK}</button><h1>${mLabel(month)}</h1><button data-act=mnext aria-label="חודש הבא">${FWD}</button></div>`;
 const kpi=(l,v,c='',sub='')=>`<div class=kpi><small>${l}</small><b class="${c}">${v}</b>${sub?`<br><em>${sub}</em>`:''}</div>`;
 const alertsHTML=(list,max)=>list.slice(0,max).map(a=>`<div class="al ${a.level}"><div><b>${esc(a.title)}</b><small>${esc(a.body)}</small>${alertActs(a)}</div></div>`).join('');
 function alertActs(a){const r=a.ref;if(!r)return'';
