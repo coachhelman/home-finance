@@ -120,6 +120,12 @@ const cycles=(tx,today,day,n=12)=>{const out=[];let from=cycleStart(today,day),t
  for(let i=0;i<n;i++){const list=tx.filter(t=>t.date>=from&&t.date<=to),sm=k=>list.reduce((a,t)=>a+(t.kind===k?num(t.amt):0),0);
   out.push({m:from.slice(0,7),from,to,list,inc:sm('income'),out:sm('expense'),bank:list.some(t=>t.via==='bank'||t.via==='check'),card:list.some(t=>t.via==='card')});
   to=addD(from,-1);from=cycleStart(to,day)}return out};
-const api={cycles,cycleStart,balanceOn,catSpend,missingFiles,tok,suggestUrgency,classify,iso,addD,diff,monthDay,nextMonth,keyOf,urgencyFor,parseQ,forecast,goal,alerts,pendingCard,bankDelta,SETTLE,DICT,num,nextOcc};
+// בודק קובץ גיבוי מול המצב הנוכחי; null = לא גיבוי תקין. drop = מה שנוסף אחרי הגיבוי
+const restorePlan=(b,cur,tables)=>{
+ if(!b||typeof b!=='object'||!b.settings||typeof b.settings!=='object'||Array.isArray(b.settings)||isNaN(Date.parse(b.at)))return null;
+ if(tables.some(t=>!Array.isArray(b[t])||b[t].some(r=>!r||!r.id)))return null;
+ const drop={};for(const t of tables){const keep=new Set(b[t].map(r=>r.id));drop[t]=cur[t].filter(r=>!keep.has(r.id)).map(r=>r.id)}
+ return{drop,rows:tables.reduce((n,t)=>n+b[t].length,0),dropped:tables.reduce((n,t)=>n+drop[t].length,0)}};
+const api={restorePlan,cycles,cycleStart,balanceOn,catSpend,missingFiles,tok,suggestUrgency,classify,iso,addD,diff,monthDay,nextMonth,keyOf,urgencyFor,parseQ,forecast,goal,alerts,pendingCard,bankDelta,SETTLE,DICT,num,nextOcc};
 root.HFLogic=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

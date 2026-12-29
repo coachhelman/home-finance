@@ -1,6 +1,21 @@
 /* ---------- actions ---------- */
 const go=v=>{view=v;ysel=null;history.replaceState(null,'','#'+v);scrollTo(0,0);render()};
 async function addRule(pattern,cat,urgency){if(!pattern)return;await sb.from('rules').upsert({pattern,cat:cat||null,urgency:urgency||null},{onConflict:'pattern'});await load('rules')}
+const LAST='hf-last-backup',fmtAt=a=>{const d=new Date(a);return fmtD(iso(d))+' '+p2(d.getHours())+':'+p2(d.getMinutes())};
+const snapshot=()=>JSON.stringify({at:new Date().toISOString(),settings:SET,...T},null,1);
+function saveFile(text,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click()}
+async function restoreFrom(b){
+ try{await Promise.all([loadSettings(),...TABLES.map(load)])}catch(e){return toast('אין חיבור, לא שוחזר כלום')}
+ const p=L.restorePlan(b,T,TABLES);if(!p)return toast('הקובץ הזה הוא לא גיבוי תקין');
+ if(!await ask(`לחזור למצב של ${fmtAt(b.at)}? יחזרו ${p.rows} רשומות, ו-${p.dropped} שנוספו אחרי הגיבוי יימחקו. זה משפיע על שני המכשירים. המצב של עכשיו יירד קודם כקובץ.`,'שחזור'))return;
+ saveFile(snapshot(),'helmans-finance-before-restore-'+TODAY()+'.json');toast('משחזר...');
+ // מוחקים לפני שכותבים: imp_hash ו-pattern ייחודיים. נכשל באמצע? לחיצה חוזרת ממשיכה מאותו מקום
+ try{for(const t of TABLES){
+   for(let i=0;i<p.drop[t].length;i+=100){const {error}=await sb.from(t).delete().in('id',p.drop[t].slice(i,i+100));if(error)throw error}
+   for(let i=0;i<b[t].length;i+=200){const {error}=await sb.from(t).upsert(b[t].slice(i,i+200));if(error)throw error}}
+  const {error}=await sb.from('settings').update({data:b.settings,updated_at:new Date().toISOString()}).eq('id',1);if(error)throw error;
+  await Promise.all([loadSettings(),...TABLES.map(load)]);render();toast('שוחזר')
+ }catch(e){modal(`<p>השחזור נעצר באמצע: ${esc(e.message)}</p><p>לחצו שוב על שחזור כדי להשלים.</p><div class=row><button class=btn id=rx>סגירה</button></div>`);$('#rx').onclick=closeM}}
 const A={
  go:e=>go(e.dataset.id),
  ysel:e=>{const {m,c}=e.dataset;ysel=m?{m}:c?{c}:null;scrollTo(0,0);render()},
@@ -36,8 +51,12 @@ const A={
  addcat:()=>form('קטגוריה חדשה',[{k:'n',l:'שם'}],{},async o=>{if(o.n&&!(SET.cats||[]).includes(o.n))await saveSet({cats:[...SET.cats,o.n]});closeM()}),
  addpat:()=>form('טקסט שמזהה העברה מהחשבון הפרטי',[{k:'p',l:'כמו שמופיע בתיאור הפעולה בעו״ש'}],{},async o=>{if(o.p)await saveSet({income_patterns:[...(SET.income_patterns||[]),o.p]});closeM()}),
  pushon:enablePush,install:async()=>{if(!window._ip)return toast('פתחו את תפריט הדפדפן ← "הוסף למסך הבית"');_ip.prompt();_ip=null},
- backup(){const b=new Blob([JSON.stringify({at:new Date().toISOString(),settings:SET,...T},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='helmans-finance-backup-'+TODAY()+'.json';a.click();toast('הגיבוי ירד')},
- logout:async()=>{await sb.auth.signOut();location.reload()},
+ backup(){const j=snapshot();saveFile(j,'helmans-finance-backup-'+TODAY()+'.json');try{localStorage.setItem(LAST,j);toast('הגיבוי ירד')}catch{localStorage.removeItem(LAST);toast('הגיבוי ירד. לשחזור יש לבחור את הקובץ')}},
+ restore(){let b=null;try{b=JSON.parse(localStorage.getItem(LAST))}catch{}
+  modal(`<h3>שחזור מגיבוי</h3>${b?`<div class=row><button class=btn id=rl>הגיבוי האחרון, ${fmtAt(b.at)}</button></div>`:'<p class=mu>אין גיבוי שמור במכשיר הזה. אפשר לבחור קובץ גיבוי.</p>'}<label class=fl>קובץ גיבוי<input type=file id=rf accept=".json,application/json"></label><div class=row><button class="btn g" id=rc>סגירה</button></div>`);
+  $('#rc').onclick=closeM;if(b)$('#rl').onclick=()=>restoreFrom(b);
+  $('#rf').onchange=async e=>{let x=null;try{x=JSON.parse(await e.target.files[0].text())}catch{}restoreFrom(x)}},
+ logout:async()=>{localStorage.removeItem(LAST);await sb.auth.signOut();location.reload()},
  impsave:saveImport,imptog:e=>{IMP.rows[+e.dataset.id].inc=e.checked},impkind:e=>{IMP.kind=e.value;IMP.rows=buildRows(IMP.raw,IMP.kind,IMP.kind==='card'?IMP.card:'');render()},impcard:e=>{IMP.card=e.value.trim();const old=IMP.rows;IMP.rows=buildRows(IMP.raw,'card',IMP.card).map((r,i)=>({...r,inc:old[i].inc&&!r.dup}))},
  imppat:e=>{const r=IMP.rows[+e.dataset.id];SET.income_patterns=[...(SET.income_patterns||[]),keyOf(r.desc)||r.desc];saveSet({income_patterns:SET.income_patterns});r.note='';render()}};
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||(el.tagName==='INPUT'&&el.type==='checkbox'))return;const f=A[el.dataset.act];if(f){e.stopPropagation();f(el)}});
